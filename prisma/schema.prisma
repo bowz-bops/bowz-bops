@@ -63,6 +63,7 @@ model Song {
   year       Int?
   genre      String?
   link       String
+  duration   Int?
   Playlist   Playlist @relation(fields: [playlistId], references: [id])
 }
 
