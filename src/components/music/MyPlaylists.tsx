@@ -18,6 +18,7 @@ const copyPlatforms = [
 
 export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: string }) {
   const router = useRouter();
+  const [photoLoading, setPhotoLoading] = useState(false);
   const [profile, setProfile] = useState<LibraryProfile>({ name: '', username: '', bio: '', photo: '', background: '' });
   const [mine, setMine] = useState<Playlist[]>([]);
   const [loading, setLoading] = useState(true);
@@ -145,6 +146,38 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
         }}>
           <Modal.Header closeButton={!savingProfile}><Modal.Title>Edit profile</Modal.Title></Modal.Header>
           <Modal.Body>
+            <Form.Group className="mb-3" controlId="profile-photo">
+              <Form.Label>Profile picture</Form.Label>
+              <p className="muted">Your picture is public. Choose JPEG, PNG or WebP, up to 10 MB. It will be cropped to a square.</p>
+              {draft.photo && <Image src={draft.photo} alt="Profile picture preview" unoptimized width={96} height={96} style={{ objectFit: 'cover', borderRadius: '50%', display: 'block', marginBottom: 12 }} />}
+              <Form.Control type="file" accept="image/jpeg,image/png,image/webp" disabled={savingProfile || photoLoading} onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                setProfileError('');
+                if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+                  setProfileError('Choose a JPEG, PNG or WebP picture up to 10 MB.'); event.target.value = ''; return;
+                }
+                setPhotoLoading(true);
+                const image = document.createElement('img');
+                const objectUrl = URL.createObjectURL(file);
+                image.onload = () => {
+                  try {
+                    if (image.naturalWidth * image.naturalHeight > 16_000_000) throw new Error('Choose a picture under 16 megapixels.');
+                    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
+                    const context = canvas.getContext('2d');
+                    if (!context) throw new Error('Could not prepare this picture.');
+                    const side = Math.min(image.naturalWidth, image.naturalHeight);
+                    context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, 512, 512);
+                    setDraft((current) => ({ ...current, photo: canvas.toDataURL('image/webp', 0.85) }));
+                  } catch (error) { setProfileError(error instanceof Error ? error.message : 'Could not prepare this picture.'); }
+                  finally { URL.revokeObjectURL(objectUrl); setPhotoLoading(false); }
+                };
+                image.onerror = () => { URL.revokeObjectURL(objectUrl); setProfileError('Could not read this picture. Try another file.'); setPhotoLoading(false); };
+                image.src = objectUrl;
+              }} />
+              {photoLoading && <p role="status">Reading picture…</p>}
+              {!!draft.photo && <Button variant="outline-secondary" className="mt-2" disabled={savingProfile || photoLoading} onClick={() => setDraft({ ...draft, photo: '' })}>Remove picture</Button>}
+            </Form.Group>
             <Form.Group className="mb-3" controlId="profile-name">
               <Form.Label>Display name</Form.Label>
               <Form.Control required maxLength={40} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
@@ -161,7 +194,7 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
           </Modal.Body>
           <Modal.Footer>
             <Button variant="light" disabled={savingProfile} onClick={() => setEditProfile(false)}>Cancel</Button>
-            <Button type="submit" className="primary-music-button" disabled={savingProfile}>Save Changes</Button>
+            <Button type="submit" className="primary-music-button" disabled={savingProfile || photoLoading}>Save Changes</Button>
           </Modal.Footer>
         </Form>
       </Modal>
