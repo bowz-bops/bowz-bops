@@ -34,5 +34,5 @@ export function usePlaylistInteractions() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not save your change.'); }
     finally { setBusy(false); }
   }
-  return { savedIds, likedIds, counts, error, busy: busy || loading, toggle };
+  return { savedIds, likedIds, counts, error, ready: !loading, busy: busy || loading, toggle };
 }
