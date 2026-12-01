@@ -10,6 +10,7 @@ test('Details respects missing/private IDs and persists public playlist interact
   await expect(page.getByRole('heading', { name: 'Campus shared mix', exact: true })).toBeVisible();
   const like = page.getByRole('button', { name: 'Like playlist', exact: true });
   await like.click();
+  await expect(page.getByRole('button', { name: 'Unlike playlist', exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Unlike playlist', exact: true })).toBeVisible();
 });

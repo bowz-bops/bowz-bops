@@ -95,7 +95,7 @@ export default function DiscoverPlaylist({
 
   // Interactive user state
   const [query, setQuery] = useState('');
-  const { likedIds, savedIds, counts, error: interactionError, busy, toggle } = usePlaylistInteractions();
+  const { likedIds, savedIds, counts, error: interactionError, ready, busy, toggle } = usePlaylistInteractions();
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(
     new Set(initialCategory ? [initialCategory] : []),
   );
@@ -246,6 +246,7 @@ export default function DiscoverPlaylist({
               <Search />
               <input
                 aria-label="Search playlists across all categories"
+                disabled={!ready}
                 placeholder="Search playlists, creators, or keywords…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
