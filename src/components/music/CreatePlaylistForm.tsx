@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Card, Col, Form, Row } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
+import { Button, Card, Col, Form, Row, Spinner } from 'react-bootstrap';
 import { Trash, Plus, Check2, MusicNoteList } from 'react-bootstrap-icons';
 
 interface Song {
@@ -10,15 +11,15 @@ interface Song {
   artist: string;
   year: string;
   genre: string;
-  link?: string;
+  link: string;
 }
 
 export default function CreatePlaylistForm() {
+  const router = useRouter();
+
   const [playlistName, setPlaylistName] = useState('');
   const [category, setCategory] = useState('Studying');
-  const [visibility, setVisibility] = useState('Public');
-  const[savedInfo, setSavedInfo] = useState(false);
-  const [infoNotice, setInfoNotice] = useState('');
+  const [visibility, setVisibility] = useState('public');
 
   const [songName, setSongName] = useState('');
   const [artist, setArtist] = useState('');
@@ -26,30 +27,25 @@ export default function CreatePlaylistForm() {
   const [genre, setGenre] = useState('');
   const [link, setLink] = useState('');
 
-   const [songs, setSongs] = useState<Song[]>([
-    { id: '1', name: 'Somewhere over the rainbow', artist: 'Iz', year: '1993', genre: 'Island', link: '' }
-  ]);
+   const [songs, setSongs] = useState<Song[]>([]);
+  
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   
 
-  const handleSavePlaylistInfo = () => {
-  if (!playlistName.trim()) {
-    setSavedInfo(false);
-    setInfoNotice('Please enter a playlist name before saving.');
-    return;
-  }
-  setSavedInfo(true);
-  setInfoNotice(`Saved "${playlistName.trim()}" (${category} · ${visibility}).`);
-}; 
-
   const handleAddSong = () => {
-    if (!songName.trim() || !artist.trim()) return;
+    if (!songName.trim() || !artist.trim()) {
+      setError('Please enter a song name and artist.');
+      return;
+    }
 
     const newSong: Song = {
       id: crypto.randomUUID(),
       name: songName.trim(),
       artist: artist.trim(),
-      year: year.trim() || 'Unknown',
-      genre: genre.trim() || 'General',
+      year: year.trim(),
+      genre: genre.trim(),
       link: link.trim(),
     };
 
@@ -59,15 +55,72 @@ export default function CreatePlaylistForm() {
     setYear('');
     setGenre('');
     setLink('');
+    setError('');
   };
 
   const handleRemoveSong = (id: string) => {
     setSongs((prev) => prev.filter((song) => song.id !== id));
   };
 
-  const handleFinish = (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleFinish = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    alert(`Playlist "${playlistName}" created with ${songs.length} songs!`);
+
+  setError('');
+  setSuccess('');
+
+  if (!playlistName.trim()) {
+      setError('Please enter a playlist name.');
+      return;
+    }
+
+    if (!songs.length) {
+      setError('Please add at least one song to your playlist.');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch('/api/playlists', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: playlistName.trim(),
+          category,
+          visibility,
+          songs: songs.map((song) => ({
+            name: song.name,
+            artist: song.artist,
+            year: song.year || null,
+            genre: song.genre || null,
+            link: song.link || '',
+          })),
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Could not create playlist.');
+      }
+
+      setSuccess('Playlist created successfully!');
+
+      // Give the user a moment to see the success message
+      router.push('/my-playlists');
+      router.refresh();
+
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -81,7 +134,7 @@ export default function CreatePlaylistForm() {
             </h1>
           </div>
           <span className="preview-badge">
-            <span /> M1 mockup · sample data
+            <span /> M2
           </span>
         </div>
     
@@ -100,6 +153,7 @@ export default function CreatePlaylistForm() {
                       placeholder="e.g., John's Bops"
                       value={playlistName}
                       onChange={(e) => setPlaylistName(e.target.value)}
+                      maxLength={100}
                       required
                     />
                   </Form.Group>
@@ -130,34 +184,12 @@ export default function CreatePlaylistForm() {
                       value={visibility}
                       onChange={(e) => setVisibility(e.target.value)}
                     >
-                      <option value="Public">Public</option>
-                      <option value="Private">Private</option>
+                      <option value="public">Public</option>
+                      <option value="private">Private</option>
                     </Form.Select>
                   </Form.Group>
                 </Col>
-
-                <Col xs={12} md={2}>
-                  <Button
-                    type="button"
-                    onClick={handleSavePlaylistInfo}
-                    className="primary-music-button w-100"
-                  >
-                    {savedInfo ? (
-                      <>
-                        <Check2 size={16} /> Saved
-                      </>
-                    ) : (
-                      'Save'
-                    )}
-                  </Button>
-                </Col>
               </Row>
-
-              {infoNotice && (
-                <p className="demo-note mt-2 mb-0" role="status">
-                  {infoNotice}
-                </p>
-              )}
             </Card.Body>
           </Card>
 
@@ -170,7 +202,7 @@ export default function CreatePlaylistForm() {
               <Row className="align-items-end mb-3">
                 <Col md={3}>
                   <Form.Group controlId="songName">
-                    <Form.Label>Name</Form.Label>
+                    <Form.Label>Song Name</Form.Label>
                     <Form.Control
                       type="text"
                       placeholder="Song title"
@@ -194,10 +226,12 @@ export default function CreatePlaylistForm() {
 
                 <Col md={2}>
                   <Form.Group controlId="songYear">
-                    <Form.Label>Year</Form.Label>
+                    <Form.Label>Year  (optional)</Form.Label>
                     <Form.Control
-                      type="text"
+                      type="number"
                       placeholder="YYYY"
+                      min="1000"
+                      max="9999"
                       value={year}
                       onChange={(e) => setYear(e.target.value)}
                     />
@@ -206,7 +240,7 @@ export default function CreatePlaylistForm() {
 
                 <Col md={3}>
                   <Form.Group controlId="songGenre">
-                    <Form.Label>Genre</Form.Label>
+                    <Form.Label>Genre  (optional)</Form.Label>
                     <Form.Control
                       type="text"
                       placeholder="Genre"
@@ -223,17 +257,18 @@ export default function CreatePlaylistForm() {
                     onClick={handleAddSong}
                     className="primary-music-button"
                     title="Add song to list"
+                    aria-label="Add song to list"
                   >
                     <Plus size={20} />
                   </Button>
                 </Col>
               </Row>
 
-              {/* Link (optional) */}
+              {/* Link */}
               <Row className="mb-4">
                 <Col md={12}>
                   <Form.Group controlId="songLink">
-                    <Form.Label>Link (optional)</Form.Label>
+                    <Form.Label>Song Link</Form.Label>
                     <Form.Control
                       type="url"
                       placeholder="https://open.spotify.com/track/..."
@@ -260,7 +295,9 @@ export default function CreatePlaylistForm() {
                       <strong>
                         {index + 1}. {song.name}
                       </strong>{' '}
-                      | {song.artist} | {song.year} | {song.genre}
+                        {' | '}{song.artist}
+                        {' | '}{song.year || 'Year unknown'}
+                        {' | '}{song.genre || 'Genre unknown'}
                       </span>
                     </div>
                     <Button
@@ -280,10 +317,36 @@ export default function CreatePlaylistForm() {
             </Card.Body>
           </Card>
 
+{/* Feedback */}
+          {error && (
+            <p className="text-danger mb-3" role="alert">
+              {error}
+            </p>
+          )}
 
+          {success && (
+            <p className="text-success mb-3" role="status">
+              {success}
+            </p>
+          )}
+
+          {/* Finish */}
           <div>
-            <Button variant="primary" type="submit" size="lg" className="primary-music-button">
-              Finish
+            <Button
+              variant="primary"
+              type="submit"
+              size="lg"
+              className="primary-music-button"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <Spinner size="sm" className="me-2" />
+                  Creating Playlist...
+                </>
+              ) : (
+                'Finish'
+              )}
             </Button>
           </div>
 
