@@ -97,7 +97,7 @@ test('supports searching across categories and clearing the search filter', asyn
   await expect(secondarySection.getByText(`No ${data.secondaryCategory} playlists found`)).toBeVisible();
 
   // Clear search restores normal category view.
-  await page.getByRole('button', { name: 'Clear search filter' }).click();
+  await page.locator('.library-toolbar').getByRole('button', { name: 'Clear search filter', exact: true }).click();
   await expect(searchInput).toHaveValue('');
   await expect(primarySection.locator('article.playlist-card')).toHaveCount(3);
   await expect(secondarySection.locator('article.playlist-card')).toHaveCount(2);
@@ -117,7 +117,7 @@ test('opens PlaylistDialog with track list, links to PlaylistDetails, and opens 
   const shareDialog = page.getByRole('dialog');
   await expect(shareDialog).toContainText(`Share ${data.topPlaylistTitle}`);
   await expect(shareDialog.getByLabel('Playlist link')).toHaveValue(`${baseUrl}/discover?playlist=${data.topPlaylistId}`);
-  await shareDialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await shareDialog.locator('.modal-footer').getByRole('button', { name: 'Close', exact: true }).click();
   await expect(shareDialog).toHaveCount(0);
 
   // Open View dialog and verify ordered tracks from the database.
