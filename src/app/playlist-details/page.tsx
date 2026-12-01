@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
+import { auth } from '@/lib/auth';
 import PlaylistDetails, { type PlaylistInput, type SongInput } from '@/components/PlaylistDetails';
 import '@/components/music/playlist-profile.css';
 import '@/components/music/leaderboard.css';
@@ -51,6 +52,7 @@ export default async function PlaylistDetailsPage({
 }) {
   const params = searchParams ? await searchParams : undefined;
   const requestedId = params?.playlist || params?.id;
+  const session = await auth();
 
   let playlists: PlaylistInput[] = [];
   let dbError = false;
@@ -58,7 +60,7 @@ export default async function PlaylistDetailsPage({
   try {
     const [dbPlaylists, profiles] = await Promise.all([
       prisma.playlist.findMany({
-        where: { visibility: 'public' },
+        where: { OR: [{ visibility: 'public' }, ...(session?.user?.email ? [{ owner: session.user.email }] : [])] },
         include: {
           songs: {
             orderBy: [{ order: 'asc' }, { songId: 'asc' }],
