@@ -1,12 +1,378 @@
 {
   "defaultAccounts": [
-    { "email": "admin@foo.com", "password": "changeme", "role": "ADMIN" },
-    { "email": "john@foo.com", "password": "changeme" }
+    {
+      "email": "admin@foo.com",
+      "password": "changeme",
+      "role": "ADMIN"
+    },
+    {
+      "email": "john@foo.com",
+      "password": "changeme"
+    },
+    {
+      "email": "noah@example.test"
+    },
+    {
+      "email": "kai@example.test"
+    },
+    {
+      "email": "koa@example.test"
+    },
+    {
+      "email": "leilani@example.test"
+    },
+    {
+      "email": "maya@example.test"
+    }
+  ],
+  "defaultProfiles": [
+    {
+      "displayName": "bowz-bops-admin",
+      "username": "Admin",
+      "profilePicture": "",
+      "background": "",
+      "email": "admin@foo.com"
+    },
+    {
+      "displayName": "john",
+      "username": "user_john",
+      "bio": "",
+      "profilePicture": "",
+      "background": "",
+      "email": "john@foo.com"
+    },
+    {
+      "email": "noah@example.test",
+      "displayName": "Noah",
+      "username": "noah_demo",
+      "bio": ""
+    },
+    {
+      "email": "kai@example.test",
+      "displayName": "Kai",
+      "username": "kai_demo",
+      "bio": ""
+    },
+    {
+      "email": "koa@example.test",
+      "displayName": "Koa",
+      "username": "koa_demo",
+      "bio": ""
+    },
+    {
+      "email": "leilani@example.test",
+      "displayName": "Leilani",
+      "username": "leilani_demo",
+      "bio": ""
+    },
+    {
+      "email": "maya@example.test",
+      "displayName": "Maya",
+      "username": "maya_demo",
+      "bio": ""
+    }
   ],
   "defaultData": [
-    { "name": "Basket", "quantity": 3, "owner": "john@foo.com", "condition": "excellent" },
-    { "name": "Bicycle", "quantity": 2, "owner": "john@foo.com", "condition": "poor" },
-    { "name": "Banana", "quantity": 2, "owner": "admin@foo.com", "condition": "good" },
-    { "name": "Boogie Board", "quantity": 2, "owner": "admin@foo.com", "condition": "excellent" }
+    {
+      "name": "Basket",
+      "quantity": 3,
+      "owner": "john@foo.com",
+      "condition": "excellent"
+    },
+    {
+      "name": "Bicycle",
+      "quantity": 2,
+      "owner": "john@foo.com",
+      "condition": "poor"
+    },
+    {
+      "name": "Banana",
+      "quantity": 2,
+      "owner": "admin@foo.com",
+      "condition": "good"
+    },
+    {
+      "name": "Boogie Board",
+      "quantity": 2,
+      "owner": "admin@foo.com",
+      "condition": "excellent"
+    }
+  ],
+  "defaultPlaylists": [
+    {
+      "id": 1,
+      "name": "Library Loops",
+      "category": "Studying",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 72,
+      "owner": "noah@example.test"
+    },
+    {
+      "id": 2,
+      "name": "Hamilton Stacks",
+      "category": "Studying",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 53,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 3,
+      "name": "Study Session",
+      "category": "Studying",
+      "visibility": "public",
+      "numSongs": 12,
+      "likes": 8,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 4,
+      "name": "North Shore Radio",
+      "category": "Beach",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 96,
+      "owner": "kai@example.test"
+    },
+    {
+      "id": 5,
+      "name": "Sandy Afternoon",
+      "category": "Beach",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 62,
+      "owner": "kai@example.test"
+    },
+    {
+      "id": 6,
+      "name": "Beach Day",
+      "category": "Beach",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 5,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 7,
+      "name": "PR Breaker",
+      "category": "Workout",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 48,
+      "owner": "koa@example.test"
+    },
+    {
+      "id": 8,
+      "name": "Cardio Crush",
+      "category": "Workout",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 35,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 9,
+      "name": "Gym Mix",
+      "category": "Workout",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 6,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 10,
+      "name": "Golden Hour",
+      "category": "Chill",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 128,
+      "owner": "leilani@example.test"
+    },
+    {
+      "id": 11,
+      "name": "Sunset L\u0101na\u02bbi",
+      "category": "Chill",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 64,
+      "owner": "leilani@example.test"
+    },
+    {
+      "id": 12,
+      "name": "Rainy Campus",
+      "category": "Chill",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 3,
+      "owner": "leilani@example.test"
+    },
+    {
+      "id": 13,
+      "name": "After Hours",
+      "category": "Party",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 84,
+      "owner": "maya@example.test"
+    },
+    {
+      "id": 14,
+      "name": "M\u0101noa House Party",
+      "category": "Party",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 59,
+      "owner": "maya@example.test"
+    },
+    {
+      "id": 15,
+      "name": "Dance Floor",
+      "category": "Party",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 3,
+      "owner": "maya@example.test"
+    },
+    {
+      "id": 16,
+      "name": "Campus Commute",
+      "category": "Commuting",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 14,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 17,
+      "name": "Throwback Rotation",
+      "category": "Throwbacks",
+      "visibility": "public",
+      "numSongs": 0,
+      "likes": 18,
+      "owner": "john@foo.com"
+    }
+  ],
+  "defaultSongs": [
+    {
+      "playlistId": 3,
+      "order": 1,
+      "name": "Aruarian Dance",
+      "artist": "Nujabes",
+      "year": 2004,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 250
+    },
+    {
+      "playlistId": 3,
+      "order": 2,
+      "name": "A Walk",
+      "artist": "Tycho",
+      "year": 2011,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 316
+    },
+    {
+      "playlistId": 3,
+      "order": 3,
+      "name": "Weightless",
+      "artist": "Marconi Union",
+      "year": 2011,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 489
+    },
+    {
+      "playlistId": 3,
+      "order": 4,
+      "name": "Feather",
+      "artist": "Nujabes feat. Cise Starr",
+      "year": 2005,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 175
+    },
+    {
+      "playlistId": 3,
+      "order": 5,
+      "name": "First Breath After Coma",
+      "artist": "Explosions in the Sky",
+      "year": 2003,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 573
+    },
+    {
+      "playlistId": 3,
+      "order": 6,
+      "name": "Awake",
+      "artist": "Tycho",
+      "year": 2014,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 283
+    },
+    {
+      "playlistId": 3,
+      "order": 7,
+      "name": "Dayvan Cowboy",
+      "artist": "Boards of Canada",
+      "year": 2005,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 300
+    },
+    {
+      "playlistId": 3,
+      "order": 8,
+      "name": "Ki",
+      "artist": "Bonobo",
+      "year": 2010,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 237
+    },
+    {
+      "playlistId": 3,
+      "order": 9,
+      "name": "We Move Lightly",
+      "artist": "Dustin O\u2019Halloran",
+      "year": 2011,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 183
+    },
+    {
+      "playlistId": 3,
+      "order": 10,
+      "name": "An Ending (Ascent)",
+      "artist": "Brian Eno",
+      "year": 1983,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 266
+    },
+    {
+      "playlistId": 3,
+      "order": 11,
+      "name": "Avril 14th",
+      "artist": "Aphex Twin",
+      "year": 2001,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 125
+    },
+    {
+      "playlistId": 3,
+      "order": 12,
+      "name": "Treefingers",
+      "artist": "Radiohead",
+      "year": 2000,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 222
+    }
   ]
 }
