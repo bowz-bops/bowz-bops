@@ -37,7 +37,7 @@ test('Create validates Spotify links, saves ordered tracks and exposes the selec
   await expect(page.locator('.chart-table tbody tr .table-playlist strong')).toHaveText(['Third track', 'Second track', 'First track']);
 });
 
-test('playlist APIs reject unauthenticated, malformed and invalid writes and derive ownership from the session', async ({ page, library }) => {
+test('playlist APIs reject unauthenticated, malformed and invalid writes and derive ownership from the session', async ({ page, library, browser }) => {
   const valid = { name: 'API mix', category: 'Throwbacks', visibility: 'private', owner: library.otherEmail, likes: 99999,
     songs: [{ name: 'Real song', artist: 'Artist', link: spotify, duration: 90, year: null, genre: null }] };
   expect((await page.request.post(`${baseUrl}/api/playlists`, { data: valid })).status()).toBe(401);
@@ -54,7 +54,11 @@ test('playlist APIs reject unauthenticated, malformed and invalid writes and der
   expect(record.owner).toBe(library.email); expect(record.likes).toBe(0);
   await page.goto(`${baseUrl}/playlist-details?playlist=${playlistId}`);
   await expect(page.getByRole('heading', { name: 'API mix', exact: true })).toBeVisible();
-  await page.context().clearCookies();
-  await page.goto(`${baseUrl}/playlist-details?playlist=${playlistId}`);
-  await expect(page.getByRole('heading', { name: 'Playlist unavailable', exact: true })).toBeVisible();
+  // A separate browser context cannot inherit a refreshed auth cookie from the owner page.
+  const guest = await browser.newContext();
+  try {
+    const guestPage = await guest.newPage();
+    await guestPage.goto(`${baseUrl}/playlist-details?playlist=${playlistId}`);
+    await expect(guestPage.getByRole('heading', { name: 'Playlist unavailable', exact: true })).toBeVisible();
+  } finally { await guest.close(); }
 });
