@@ -1,12 +1,858 @@
 {
   "defaultAccounts": [
-    { "email": "admin@foo.com", "password": "changeme", "role": "ADMIN" },
-    { "email": "john@foo.com", "password": "changeme" }
+    {
+      "email": "admin@foo.com",
+      "password": "changeme",
+      "role": "ADMIN"
+    },
+    {
+      "email": "john@foo.com",
+      "password": "changeme"
+    },
+    {
+      "email": "noah@example.test"
+    },
+    {
+      "email": "kai@example.test"
+    },
+    {
+      "email": "koa@example.test"
+    },
+    {
+      "email": "leilani@example.test"
+    },
+    {
+      "email": "maya@example.test"
+    }
+  ],
+  "defaultProfiles": [
+    {
+      "displayName": "bowz-bops-admin",
+      "username": "Admin",
+      "profilePicture": "",
+      "background": "",
+      "email": "admin@foo.com"
+    },
+    {
+      "displayName": "john",
+      "username": "user_john",
+      "bio": "",
+      "profilePicture": "",
+      "background": "",
+      "email": "john@foo.com"
+    },
+    {
+      "email": "noah@example.test",
+      "displayName": "Noah",
+      "username": "noah_demo",
+      "bio": ""
+    },
+    {
+      "email": "kai@example.test",
+      "displayName": "Kai",
+      "username": "kai_demo",
+      "bio": ""
+    },
+    {
+      "email": "koa@example.test",
+      "displayName": "Koa",
+      "username": "koa_demo",
+      "bio": ""
+    },
+    {
+      "email": "leilani@example.test",
+      "displayName": "Leilani",
+      "username": "leilani_demo",
+      "bio": ""
+    },
+    {
+      "email": "maya@example.test",
+      "displayName": "Maya",
+      "username": "maya_demo",
+      "bio": ""
+    }
   ],
   "defaultData": [
-    { "name": "Basket", "quantity": 3, "owner": "john@foo.com", "condition": "excellent" },
-    { "name": "Bicycle", "quantity": 2, "owner": "john@foo.com", "condition": "poor" },
-    { "name": "Banana", "quantity": 2, "owner": "admin@foo.com", "condition": "good" },
-    { "name": "Boogie Board", "quantity": 2, "owner": "admin@foo.com", "condition": "excellent" }
+    {
+      "name": "Basket",
+      "quantity": 3,
+      "owner": "john@foo.com",
+      "condition": "excellent"
+    },
+    {
+      "name": "Bicycle",
+      "quantity": 2,
+      "owner": "john@foo.com",
+      "condition": "poor"
+    },
+    {
+      "name": "Banana",
+      "quantity": 2,
+      "owner": "admin@foo.com",
+      "condition": "good"
+    },
+    {
+      "name": "Boogie Board",
+      "quantity": 2,
+      "owner": "admin@foo.com",
+      "condition": "excellent"
+    }
+  ],
+  "defaultPlaylists": [
+    {
+      "id": 1,
+      "name": "Library Loops",
+      "category": "Studying",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 72,
+      "owner": "noah@example.test"
+    },
+    {
+      "id": 2,
+      "name": "Hamilton Stacks",
+      "category": "Studying",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 53,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 3,
+      "name": "Study Session",
+      "category": "Studying",
+      "visibility": "public",
+      "numSongs": 12,
+      "likes": 8,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 4,
+      "name": "North Shore Radio",
+      "category": "Beach",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 96,
+      "owner": "kai@example.test"
+    },
+    {
+      "id": 5,
+      "name": "Sandy Afternoon",
+      "category": "Beach",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 62,
+      "owner": "kai@example.test"
+    },
+    {
+      "id": 6,
+      "name": "Beach Day",
+      "category": "Beach",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 5,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 7,
+      "name": "PR Breaker",
+      "category": "Workout",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 48,
+      "owner": "koa@example.test"
+    },
+    {
+      "id": 8,
+      "name": "Cardio Crush",
+      "category": "Workout",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 35,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 9,
+      "name": "Gym Mix",
+      "category": "Workout",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 6,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 10,
+      "name": "Golden Hour",
+      "category": "Chill",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 128,
+      "owner": "leilani@example.test"
+    },
+    {
+      "id": 11,
+      "name": "Sunset Lānaʻi",
+      "category": "Chill",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 64,
+      "owner": "leilani@example.test"
+    },
+    {
+      "id": 12,
+      "name": "Rainy Campus",
+      "category": "Chill",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 3,
+      "owner": "leilani@example.test"
+    },
+    {
+      "id": 13,
+      "name": "After Hours",
+      "category": "Party",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 84,
+      "owner": "maya@example.test"
+    },
+    {
+      "id": 14,
+      "name": "Mānoa House Party",
+      "category": "Party",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 59,
+      "owner": "maya@example.test"
+    },
+    {
+      "id": 15,
+      "name": "Dance Floor",
+      "category": "Party",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 3,
+      "owner": "maya@example.test"
+    },
+    {
+      "id": 16,
+      "name": "Campus Commute",
+      "category": "Commuting",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 14,
+      "owner": "john@foo.com"
+    },
+    {
+      "id": 17,
+      "name": "Throwback Rotation",
+      "category": "Throwbacks",
+      "visibility": "public",
+      "numSongs": 3,
+      "likes": 18,
+      "owner": "john@foo.com"
+    }
+  ],
+  "defaultSongs": [
+    {
+      "playlistId": 3,
+      "order": 1,
+      "name": "Aruarian Dance",
+      "artist": "Nujabes",
+      "year": 2004,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 250
+    },
+    {
+      "playlistId": 3,
+      "order": 2,
+      "name": "A Walk",
+      "artist": "Tycho",
+      "year": 2011,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 316
+    },
+    {
+      "playlistId": 3,
+      "order": 3,
+      "name": "Weightless",
+      "artist": "Marconi Union",
+      "year": 2011,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 489
+    },
+    {
+      "playlistId": 3,
+      "order": 4,
+      "name": "Feather",
+      "artist": "Nujabes feat. Cise Starr",
+      "year": 2005,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 175
+    },
+    {
+      "playlistId": 3,
+      "order": 5,
+      "name": "First Breath After Coma",
+      "artist": "Explosions in the Sky",
+      "year": 2003,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 573
+    },
+    {
+      "playlistId": 3,
+      "order": 6,
+      "name": "Awake",
+      "artist": "Tycho",
+      "year": 2014,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 283
+    },
+    {
+      "playlistId": 3,
+      "order": 7,
+      "name": "Dayvan Cowboy",
+      "artist": "Boards of Canada",
+      "year": 2005,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 300
+    },
+    {
+      "playlistId": 3,
+      "order": 8,
+      "name": "Ki",
+      "artist": "Bonobo",
+      "year": 2010,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 237
+    },
+    {
+      "playlistId": 3,
+      "order": 9,
+      "name": "We Move Lightly",
+      "artist": "Dustin O’Halloran",
+      "year": 2011,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 183
+    },
+    {
+      "playlistId": 3,
+      "order": 10,
+      "name": "An Ending (Ascent)",
+      "artist": "Brian Eno",
+      "year": 1983,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 266
+    },
+    {
+      "playlistId": 3,
+      "order": 11,
+      "name": "Avril 14th",
+      "artist": "Aphex Twin",
+      "year": 2001,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 125
+    },
+    {
+      "playlistId": 3,
+      "order": 12,
+      "name": "Treefingers",
+      "artist": "Radiohead",
+      "year": 2000,
+      "genre": null,
+      "link": "https://open.spotify.com",
+      "duration": 222
+    },
+    {
+      "playlistId": 1,
+      "order": 1,
+      "name": "Better Together",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/4VywXu6umkIQ2OS0m1I79y",
+      "duration": 207
+    },
+    {
+      "playlistId": 1,
+      "order": 2,
+      "name": "Banana Pancakes",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/451GvHwY99NKV4zdKPRWmv",
+      "duration": 192
+    },
+    {
+      "playlistId": 1,
+      "order": 3,
+      "name": "Awake",
+      "artist": "Tycho",
+      "year": 2014,
+      "genre": "Electronic",
+      "link": "https://open.spotify.com/track/2qC1sUo8xxRRqYsaYEdDuZ",
+      "duration": 283
+    },
+    {
+      "playlistId": 2,
+      "order": 1,
+      "name": "Banana Pancakes",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/451GvHwY99NKV4zdKPRWmv",
+      "duration": 192
+    },
+    {
+      "playlistId": 2,
+      "order": 2,
+      "name": "Awake",
+      "artist": "Tycho",
+      "year": 2014,
+      "genre": "Electronic",
+      "link": "https://open.spotify.com/track/2qC1sUo8xxRRqYsaYEdDuZ",
+      "duration": 283
+    },
+    {
+      "playlistId": 2,
+      "order": 3,
+      "name": "Better Together",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/4VywXu6umkIQ2OS0m1I79y",
+      "duration": 207
+    },
+    {
+      "playlistId": 4,
+      "order": 1,
+      "name": "Banana Pancakes",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/451GvHwY99NKV4zdKPRWmv",
+      "duration": 192
+    },
+    {
+      "playlistId": 4,
+      "order": 2,
+      "name": "Awake",
+      "artist": "Tycho",
+      "year": 2014,
+      "genre": "Electronic",
+      "link": "https://open.spotify.com/track/2qC1sUo8xxRRqYsaYEdDuZ",
+      "duration": 283
+    },
+    {
+      "playlistId": 4,
+      "order": 3,
+      "name": "Better Together",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/4VywXu6umkIQ2OS0m1I79y",
+      "duration": 207
+    },
+    {
+      "playlistId": 5,
+      "order": 1,
+      "name": "Awake",
+      "artist": "Tycho",
+      "year": 2014,
+      "genre": "Electronic",
+      "link": "https://open.spotify.com/track/2qC1sUo8xxRRqYsaYEdDuZ",
+      "duration": 283
+    },
+    {
+      "playlistId": 5,
+      "order": 2,
+      "name": "Better Together",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/4VywXu6umkIQ2OS0m1I79y",
+      "duration": 207
+    },
+    {
+      "playlistId": 5,
+      "order": 3,
+      "name": "Banana Pancakes",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/451GvHwY99NKV4zdKPRWmv",
+      "duration": 192
+    },
+    {
+      "playlistId": 6,
+      "order": 1,
+      "name": "Better Together",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/4VywXu6umkIQ2OS0m1I79y",
+      "duration": 207
+    },
+    {
+      "playlistId": 6,
+      "order": 2,
+      "name": "Banana Pancakes",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/451GvHwY99NKV4zdKPRWmv",
+      "duration": 192
+    },
+    {
+      "playlistId": 6,
+      "order": 3,
+      "name": "Awake",
+      "artist": "Tycho",
+      "year": 2014,
+      "genre": "Electronic",
+      "link": "https://open.spotify.com/track/2qC1sUo8xxRRqYsaYEdDuZ",
+      "duration": 283
+    },
+    {
+      "playlistId": 7,
+      "order": 1,
+      "name": "One More Time",
+      "artist": "Daft Punk",
+      "year": 2001,
+      "genre": "Dance",
+      "link": "https://open.spotify.com/track/0DiWol3AO6WpXZgp0goxAV",
+      "duration": 320
+    },
+    {
+      "playlistId": 7,
+      "order": 2,
+      "name": "Midnight City",
+      "artist": "M83",
+      "year": 2011,
+      "genre": "Synth-pop",
+      "link": "https://open.spotify.com/track/1eyzqe2QqGZUmfcPZtrIyt",
+      "duration": 243
+    },
+    {
+      "playlistId": 7,
+      "order": 3,
+      "name": "Stronger",
+      "artist": "Kanye West",
+      "year": 2007,
+      "genre": "Hip-Hop",
+      "link": "https://open.spotify.com/track/0j2T0R9dR9qdJYsB7ciXhf",
+      "duration": 312
+    },
+    {
+      "playlistId": 8,
+      "order": 1,
+      "name": "Midnight City",
+      "artist": "M83",
+      "year": 2011,
+      "genre": "Synth-pop",
+      "link": "https://open.spotify.com/track/1eyzqe2QqGZUmfcPZtrIyt",
+      "duration": 243
+    },
+    {
+      "playlistId": 8,
+      "order": 2,
+      "name": "Stronger",
+      "artist": "Kanye West",
+      "year": 2007,
+      "genre": "Hip-Hop",
+      "link": "https://open.spotify.com/track/0j2T0R9dR9qdJYsB7ciXhf",
+      "duration": 312
+    },
+    {
+      "playlistId": 8,
+      "order": 3,
+      "name": "One More Time",
+      "artist": "Daft Punk",
+      "year": 2001,
+      "genre": "Dance",
+      "link": "https://open.spotify.com/track/0DiWol3AO6WpXZgp0goxAV",
+      "duration": 320
+    },
+    {
+      "playlistId": 9,
+      "order": 1,
+      "name": "Stronger",
+      "artist": "Kanye West",
+      "year": 2007,
+      "genre": "Hip-Hop",
+      "link": "https://open.spotify.com/track/0j2T0R9dR9qdJYsB7ciXhf",
+      "duration": 312
+    },
+    {
+      "playlistId": 9,
+      "order": 2,
+      "name": "One More Time",
+      "artist": "Daft Punk",
+      "year": 2001,
+      "genre": "Dance",
+      "link": "https://open.spotify.com/track/0DiWol3AO6WpXZgp0goxAV",
+      "duration": 320
+    },
+    {
+      "playlistId": 9,
+      "order": 3,
+      "name": "Midnight City",
+      "artist": "M83",
+      "year": 2011,
+      "genre": "Synth-pop",
+      "link": "https://open.spotify.com/track/1eyzqe2QqGZUmfcPZtrIyt",
+      "duration": 243
+    },
+    {
+      "playlistId": 10,
+      "order": 1,
+      "name": "Better Together",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/4VywXu6umkIQ2OS0m1I79y",
+      "duration": 207
+    },
+    {
+      "playlistId": 10,
+      "order": 2,
+      "name": "Banana Pancakes",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/451GvHwY99NKV4zdKPRWmv",
+      "duration": 192
+    },
+    {
+      "playlistId": 10,
+      "order": 3,
+      "name": "Awake",
+      "artist": "Tycho",
+      "year": 2014,
+      "genre": "Electronic",
+      "link": "https://open.spotify.com/track/2qC1sUo8xxRRqYsaYEdDuZ",
+      "duration": 283
+    },
+    {
+      "playlistId": 11,
+      "order": 1,
+      "name": "Banana Pancakes",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/451GvHwY99NKV4zdKPRWmv",
+      "duration": 192
+    },
+    {
+      "playlistId": 11,
+      "order": 2,
+      "name": "Awake",
+      "artist": "Tycho",
+      "year": 2014,
+      "genre": "Electronic",
+      "link": "https://open.spotify.com/track/2qC1sUo8xxRRqYsaYEdDuZ",
+      "duration": 283
+    },
+    {
+      "playlistId": 11,
+      "order": 3,
+      "name": "Better Together",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/4VywXu6umkIQ2OS0m1I79y",
+      "duration": 207
+    },
+    {
+      "playlistId": 12,
+      "order": 1,
+      "name": "Awake",
+      "artist": "Tycho",
+      "year": 2014,
+      "genre": "Electronic",
+      "link": "https://open.spotify.com/track/2qC1sUo8xxRRqYsaYEdDuZ",
+      "duration": 283
+    },
+    {
+      "playlistId": 12,
+      "order": 2,
+      "name": "Better Together",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/4VywXu6umkIQ2OS0m1I79y",
+      "duration": 207
+    },
+    {
+      "playlistId": 12,
+      "order": 3,
+      "name": "Banana Pancakes",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/451GvHwY99NKV4zdKPRWmv",
+      "duration": 192
+    },
+    {
+      "playlistId": 13,
+      "order": 1,
+      "name": "Midnight City",
+      "artist": "M83",
+      "year": 2011,
+      "genre": "Synth-pop",
+      "link": "https://open.spotify.com/track/1eyzqe2QqGZUmfcPZtrIyt",
+      "duration": 243
+    },
+    {
+      "playlistId": 13,
+      "order": 2,
+      "name": "Stronger",
+      "artist": "Kanye West",
+      "year": 2007,
+      "genre": "Hip-Hop",
+      "link": "https://open.spotify.com/track/0j2T0R9dR9qdJYsB7ciXhf",
+      "duration": 312
+    },
+    {
+      "playlistId": 13,
+      "order": 3,
+      "name": "One More Time",
+      "artist": "Daft Punk",
+      "year": 2001,
+      "genre": "Dance",
+      "link": "https://open.spotify.com/track/0DiWol3AO6WpXZgp0goxAV",
+      "duration": 320
+    },
+    {
+      "playlistId": 14,
+      "order": 1,
+      "name": "Stronger",
+      "artist": "Kanye West",
+      "year": 2007,
+      "genre": "Hip-Hop",
+      "link": "https://open.spotify.com/track/0j2T0R9dR9qdJYsB7ciXhf",
+      "duration": 312
+    },
+    {
+      "playlistId": 14,
+      "order": 2,
+      "name": "One More Time",
+      "artist": "Daft Punk",
+      "year": 2001,
+      "genre": "Dance",
+      "link": "https://open.spotify.com/track/0DiWol3AO6WpXZgp0goxAV",
+      "duration": 320
+    },
+    {
+      "playlistId": 14,
+      "order": 3,
+      "name": "Midnight City",
+      "artist": "M83",
+      "year": 2011,
+      "genre": "Synth-pop",
+      "link": "https://open.spotify.com/track/1eyzqe2QqGZUmfcPZtrIyt",
+      "duration": 243
+    },
+    {
+      "playlistId": 15,
+      "order": 1,
+      "name": "One More Time",
+      "artist": "Daft Punk",
+      "year": 2001,
+      "genre": "Dance",
+      "link": "https://open.spotify.com/track/0DiWol3AO6WpXZgp0goxAV",
+      "duration": 320
+    },
+    {
+      "playlistId": 15,
+      "order": 2,
+      "name": "Midnight City",
+      "artist": "M83",
+      "year": 2011,
+      "genre": "Synth-pop",
+      "link": "https://open.spotify.com/track/1eyzqe2QqGZUmfcPZtrIyt",
+      "duration": 243
+    },
+    {
+      "playlistId": 15,
+      "order": 3,
+      "name": "Stronger",
+      "artist": "Kanye West",
+      "year": 2007,
+      "genre": "Hip-Hop",
+      "link": "https://open.spotify.com/track/0j2T0R9dR9qdJYsB7ciXhf",
+      "duration": 312
+    },
+    {
+      "playlistId": 16,
+      "order": 1,
+      "name": "Awake",
+      "artist": "Tycho",
+      "year": 2014,
+      "genre": "Electronic",
+      "link": "https://open.spotify.com/track/2qC1sUo8xxRRqYsaYEdDuZ",
+      "duration": 283
+    },
+    {
+      "playlistId": 16,
+      "order": 2,
+      "name": "Better Together",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/4VywXu6umkIQ2OS0m1I79y",
+      "duration": 207
+    },
+    {
+      "playlistId": 16,
+      "order": 3,
+      "name": "Midnight City",
+      "artist": "M83",
+      "year": 2011,
+      "genre": "Synth-pop",
+      "link": "https://open.spotify.com/track/1eyzqe2QqGZUmfcPZtrIyt",
+      "duration": 243
+    },
+    {
+      "playlistId": 17,
+      "order": 1,
+      "name": "Better Together",
+      "artist": "Jack Johnson",
+      "year": 2005,
+      "genre": "Acoustic",
+      "link": "https://open.spotify.com/track/4VywXu6umkIQ2OS0m1I79y",
+      "duration": 207
+    },
+    {
+      "playlistId": 17,
+      "order": 2,
+      "name": "No Scrubs",
+      "artist": "TLC",
+      "year": 1999,
+      "genre": "R&B",
+      "link": "https://open.spotify.com/track/1KGi9sZVMeszgZOWivFpxs",
+      "duration": 214
+    },
+    {
+      "playlistId": 17,
+      "order": 3,
+      "name": "One More Time",
+      "artist": "Daft Punk",
+      "year": 2001,
+      "genre": "Dance",
+      "link": "https://open.spotify.com/track/0DiWol3AO6WpXZgp0goxAV",
+      "duration": 320
+    }
   ]
 }

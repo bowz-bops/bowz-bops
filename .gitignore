@@ -58,3 +58,4 @@ node_modules/
 tests/playwright-auth-sessions/
 
 .env.local
+/src/local-seed.ts

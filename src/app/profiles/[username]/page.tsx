@@ -1,34 +1,44 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import CreatorPlaylists from '@/components/music/CreatorPlaylists';
-import { playlists } from '@/lib/mockups/playlists';
+import { prisma } from '@/lib/prisma';
+import { libraryInclude, presentPlaylists } from '@/lib/library';
 import '@/components/music/playlist-profile.css';
+
+export const dynamic = 'force-dynamic';
 
 export default async function CreatorProfilePage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
-  const collection = playlists.filter((playlist) => playlist.username === username);
-  const owner = collection[0];
-  if (!owner) notFound();
-
+  const profile = await prisma.profile.findUnique({
+    where: { username },
+    include: { User: { select: { email: true } } },
+  });
+  if (!profile) notFound();
+  const records = await prisma.playlist.findMany({
+    where: { owner: profile.User.email, visibility: 'public' },
+    include: libraryInclude,
+    orderBy: [{ likes: 'desc' }, { id: 'asc' }],
+  });
+  const collection = await presentPlaylists(records);
   return (
     <main className="music-page">
       <div className="music-container">
-        <Link className="text-music-link mb-3" href="/leaderboard">← Back to Leaderboard</Link>
+        <Link className="text-music-link mb-3" href="/discover">← Back to Discover</Link>
         <header className="profile-banner">
           <div className="profile-main">
-            <div className="creator-avatar" aria-hidden="true">{owner.creator[0]}</div>
+            <div className="creator-avatar" aria-hidden="true">{profile.displayName[0]}</div>
             <div className="profile-copy">
-              <h1>{owner.creator}</h1>
-              <p className="profile-handle">@{owner.username}</p>
+              <h1>{profile.displayName}</h1>
+              <p className="profile-handle">@{profile.username}</p>
+              {profile.bio && <p>{profile.bio}</p>}
             </div>
           </div>
         </header>
         <section className="playlist-section" aria-labelledby="creator-playlists-heading">
           <div className="section-heading">
-            <h2 id="creator-playlists-heading">Playlists by {owner.creator} <span className="count-badge">{collection.length}</span></h2>
+            <h2 id="creator-playlists-heading">Playlists by {profile.displayName} <span className="count-badge">{collection.length}</span></h2>
           </div>
-          <CreatorPlaylists collection={collection} />
-          <p className="demo-note">Sample playlists for the M1 preview.</p>
+          {collection.length ? <CreatorPlaylists collection={collection} /> : <p>No public playlists yet.</p>}
         </section>
       </div>
     </main>

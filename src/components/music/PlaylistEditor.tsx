@@ -1,0 +1,157 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { Button, Card, Col, Form, Row } from 'react-bootstrap';
+import { useHydrated } from '@/hooks/useHydrated';
+import { playlistCategories, validatePlaylist, validateSong, type PlaylistDraft, type SongDraft } from '@/lib/playlist-validation';
+
+type Track = SongDraft & { key: string };
+type Draft = Omit<PlaylistDraft, 'songs'> & { songs: Track[] };
+const blankSong = (): SongDraft => ({ name: '', artist: '', year: '', genre: '', link: '', duration: '' });
+const blankPlaylist = (): Draft => ({ name: '', category: 'Studying', visibility: 'public', songs: [] });
+
+export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
+  const router = useRouter();
+  const hydrated = useHydrated();
+  const [draft, setDraft] = useState<Draft>(blankPlaylist);
+  const original = useRef<Draft>(blankPlaylist());
+  const [song, setSong] = useState<SongDraft>(blankSong);
+  const [id, setId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(edit);
+  const [loadError, setLoadError] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<Track | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const dragged = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!edit) return;
+    const controller = new AbortController();
+    async function load() {
+      const value = new URLSearchParams(window.location.search).get('playlist');
+      if (!value || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+        setLoadError('Please select a valid playlist to edit.'); setLoading(false); return;
+      }
+      setId(Number(value));
+      try {
+        const response = await fetch(`/api/playlists/${value}`, { signal: controller.signal, cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load playlist.');
+        const p = data.playlist;
+        const loaded: Draft = { name: p.name, category: p.category, visibility: p.visibility, songs: p.songs.map((s: { songId: number; name: string; artist: string; year: number | null; genre: string | null; link: string; duration: number | null }) => ({
+          key: String(s.songId), name: s.name, artist: s.artist, year: s.year?.toString() || '', genre: s.genre || '', link: s.link || '', duration: s.duration?.toString() || '',
+        })) };
+        original.current = loaded; setDraft(loaded);
+      } catch (e) { if (!controller.signal.aborted) setLoadError(e instanceof Error ? e.message : 'Could not load playlist.'); }
+      finally { if (!controller.signal.aborted) setLoading(false); }
+    }
+    void load(); return () => controller.abort();
+  }, [edit]);
+
+  function addSong() {
+    try {
+      validateSong(song);
+      if (draft.songs.length >= 200) throw new Error('A playlist can contain up to 200 songs.');
+      setDraft((p) => ({ ...p, songs: [...p.songs, { ...song, key: crypto.randomUUID() }] }));
+      setSong(blankSong()); setError(''); setAnnouncement(`Added ${song.name}.`);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Check the song fields.'); }
+  }
+  function move(from: number, to: number) {
+    if (to < 0 || to >= draft.songs.length || from === to) return;
+    setDraft((p) => { const songs = [...p.songs]; const [track] = songs.splice(from, 1); songs.splice(to, 0, track); return { ...p, songs }; });
+    setAnnouncement(`Moved ${draft.songs[from].name} to position ${to + 1}.`);
+  }
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError('');
+    try {
+      if (Object.values(song).some((value) => value.trim())) throw new Error('Add the song you are entering to the track list, or clear its fields before finishing.');
+      const payload = validatePlaylist(draft);
+      setBusy(true);
+      const response = await fetch(edit ? `/api/playlists/${id}` : '/api/playlists', {
+        method: edit ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not save playlist.');
+      const savedId = edit ? id : result.playlistId;
+      router.push(`/my-playlists?playlist=${savedId}`);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not save your playlist. Please try again.'); setBusy(false); }
+  }
+  function fields(value: SongDraft, update: (key: keyof SongDraft, value: string) => void, prefix: string, track?: number) {
+    return <Row className="g-3">
+      {([
+        ['name', 'Song Name', 'text'], ['artist', 'Artist', 'text'], ['year', 'Year (optional)', 'number'],
+        ['genre', 'Genre (optional)', 'text'], ['duration', 'Duration in seconds (optional)', 'number'], ['link', 'Spotify track link', 'url'],
+      ] as const).map(([key, label, type]) => <Col xs={12} md={key === 'link' ? 12 : 6} key={key}>
+        <Form.Group controlId={`${prefix}-${key}`}>
+          <Form.Label>{label}{['name', 'artist', 'link'].includes(key) && <span aria-hidden="true"> *</span>}</Form.Label>
+          <Form.Control type={type} aria-label={track === undefined ? label : `${label} for track ${track}`}
+            value={value[key]} onChange={(e) => update(key, e.target.value)}
+            maxLength={key === 'link' ? 2048 : key === 'genre' ? 100 : 200}
+            min={key === 'year' ? 1000 : key === 'duration' ? 1 : undefined}
+            max={key === 'year' ? 9999 : key === 'duration' ? 86400 : undefined}
+            step={type === 'number' ? 1 : undefined}
+            placeholder={key === 'link' ? 'https://open.spotify.com/track/…' : undefined} />
+        </Form.Group>
+      </Col>)}
+    </Row>;
+  }
+
+  return <main className="music-page" id={edit ? 'edit-playlist-page' : 'create-playlist-page'}><div className="music-container">
+    <div className="page-intro"><div><p className="eyebrow">MAKE YOUR OWN MIX</p><h1>{edit ? 'Edit playlist' : 'Create a new playlist'}<span className="title-dot">.</span></h1></div></div>
+    <Link className="text-music-link" href="/my-playlists">← Back to My Playlists</Link>
+    {loading ? <p role="status">Loading playlist…</p> : loadError ? <p role="alert">{loadError}</p> :
+      <Form noValidate onSubmit={save} className="mt-3">
+        <fieldset disabled={!hydrated || busy}>
+          <Card className="mb-4 shadow-sm p-3"><Card.Body>
+            <h2 className="h3">Playlist details</h2><p>Fields marked * are required. Song year, genre and duration are optional.</p>
+            <Row className="g-3">
+              <Col xs={12} md={6}><Form.Group controlId="playlist-name"><Form.Label>Name *</Form.Label><Form.Control aria-label="Name" value={draft.name} maxLength={100} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Form.Group></Col>
+              <Col xs={12} md={3}><Form.Group controlId="playlist-category"><Form.Label>Category *</Form.Label><Form.Select aria-label="Category" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>{playlistCategories.map((c) => <option key={c}>{c}</option>)}</Form.Select></Form.Group></Col>
+              <Col xs={12} md={3}><Form.Group controlId="playlist-visibility"><Form.Label>Visibility *</Form.Label><Form.Select aria-label="Visibility" value={draft.visibility} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as Draft['visibility'] })}><option value="public">Public</option><option value="private">Private</option></Form.Select></Form.Group></Col>
+            </Row>
+          </Card.Body></Card>
+          <Card className="mb-4 shadow-sm p-3"><Card.Body>
+            <h2 className="h3">Add Song</h2>
+            {fields(song, (key, value) => setSong({ ...song, [key]: value }), 'add')}
+            <div className="d-flex gap-2 mt-3"><Button type="button" onClick={addSong} aria-label="Add song to list">Add song to list</Button><Button variant="light" type="button" onClick={() => setSong(blankSong())}>Clear song fields</Button></div>
+          </Card.Body></Card>
+          <section aria-labelledby="playlist-tracks-heading">
+            <h2 id="playlist-tracks-heading">Playlist Tracks ({draft.songs.length})</h2>
+            <p>Drag tracks to reorder, or use Move up / Move down. Finish saves this order.</p>
+            {!draft.songs.length && <p>No songs added yet.</p>}
+            <ol className="list-group mb-4" aria-label="Playlist tracks">
+              {draft.songs.map((track, index) => <li key={track.key} className="list-group-item" draggable
+                onDragStart={(e) => { dragged.current = track.key; e.dataTransfer.setData('text/plain', track.key); }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => { e.preventDefault(); const from = draft.songs.findIndex((s) => s.key === dragged.current); if (from >= 0) move(from, index); dragged.current = null; }}>
+                <h3 className="h5">{index + 1}. {track.name}</h3><p>{track.artist}</p>
+                <div className="d-flex gap-2 flex-wrap mb-2">
+                  <Button type="button" variant="light" disabled={index === 0} aria-label={`Move up track ${index + 1}`} onClick={() => move(index, index - 1)}>Move up</Button>
+                  <Button type="button" variant="light" disabled={index === draft.songs.length - 1} aria-label={`Move down track ${index + 1}`} onClick={() => move(index, index + 1)}>Move down</Button>
+                  <Button type="button" variant="outline-danger" aria-label={`Remove track ${index + 1}`} onClick={() => setDraft({ ...draft, songs: draft.songs.filter((s) => s.key !== track.key) })}>Remove</Button>
+                  <Button type="button" variant="light" onClick={() => { try { const valid = validateSong(track); setPreview({ ...track, link: valid.link }); setError(''); } catch (e) { setError(e instanceof Error ? e.message : 'Check song fields.'); } }}>Preview on Spotify</Button>
+                </div>
+                <details><summary>Edit track {index + 1}</summary>
+                  {fields(track, (key, value) => setDraft({ ...draft, songs: draft.songs.map((s) => s.key === track.key ? { ...s, [key]: value } : s) }), `track-${track.key}`, index + 1)}
+                </details>
+              </li>)}
+            </ol>
+          </section>
+          {preview && <section aria-label="Spotify preview" className="mb-3">
+            <iframe title={`Spotify preview for ${preview.name}`} src={preview.link.replace('/track/', '/embed/track/')} width="100%" height="152" style={{ border: 0 }} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" />
+            <a href={preview.link} target="_blank" rel="noopener noreferrer">Open in Spotify</a>
+            <Button variant="light" type="button" onClick={() => setPreview(null)}>Close preview</Button>
+          </section>}
+          {error && <p className="text-danger" role="alert">{error}</p>}
+          <p className="visually-hidden" role="status">{announcement}</p>
+          <div className="d-flex gap-3">
+            <Button type="submit" className="primary-music-button">{busy ? 'Saving…' : 'Finish'}</Button>
+            <Button variant="light" type="button" onClick={() => { setDraft(original.current); setSong(blankSong()); setPreview(null); setError(''); setAnnouncement('Playlist reset.'); }}>Reset</Button>
+          </div>
+        </fieldset>
+      </Form>}
+  </div></main>;
+}

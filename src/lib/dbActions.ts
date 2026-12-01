@@ -1,6 +1,8 @@
 'use server';
 
-import { Condition } from '@prisma/client';
+import { Condition, Prisma } from '@prisma/client';
+import { RegistrationSchema } from './validationSchemas';
+import { ValidationError } from 'yup';
 import { Stuff } from '@prisma/client';
 import { hash } from 'bcrypt';
 import { redirect } from 'next/navigation';
@@ -68,15 +70,32 @@ export async function deleteStuff(id: number) {
  * Creates a new user in the database.
  * @param credentials, an object with the following properties: email, password.
  */
-export async function createUser(credentials: { email: string; password: string }) {
-  // console.log(`createUser data: ${JSON.stringify(credentials, null, 2)}`);
-  const password = await hash(credentials.password, 10);
-  await prisma.user.create({
-    data: {
-      email: credentials.email,
+export async function createUser(credentials: unknown): Promise<{ success: true } | { success: false; error: string }> {
+  let username = '';
+  try {
+    const data = await RegistrationSchema.validate(credentials, { abortEarly: true, stripUnknown: true });
+    username = data.username;
+    // Keep existing mixed-case accounts from being registered a second time.
+    const existing = await prisma.user.findFirst({ where: { email: { equals: data.email, mode: 'insensitive' } }, select: { id: true } });
+    if (existing) return { success: false, error: 'An account with that email already exists. Please sign in.' };
+    const password = await hash(data.password, 10);
+    // A nested write is atomic: a username conflict cannot leave an orphan User.
+    await prisma.user.create({ data: {
+      email: data.email,
       password,
-    },
-  });
+      Profile: { create: { displayName: data.displayName, username: data.username, bio: null } },
+    } });
+    return { success: true };
+  } catch (error) {
+    if (error instanceof ValidationError) return { success: false, error: error.message };
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      const target = String(error.meta?.target || '');
+      const usernameConflict = username ? await prisma.profile.findUnique({ where: { username }, select: { profileId: true } }).catch(() => null) : null;
+      return { success: false, error: target.includes('username') || usernameConflict ? 'That username is already taken. Please choose another.' : 'An account with that email or username already exists.' };
+    }
+    console.error('Account registration failed');
+    return { success: false, error: 'Could not create your account. Please try again.' };
+  }
 }
 
 /**
