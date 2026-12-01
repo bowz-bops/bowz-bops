@@ -26,7 +26,7 @@ const ListPage = async () => {
         <Row>
           <Col>
             <h1>Stuff</h1>
-            <Table striped bordered hover>
+            <Table striped bordered hover responsive>
               <thead>
                 <tr>
                   <th>Name</th>
