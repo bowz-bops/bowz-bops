@@ -31,7 +31,7 @@ const NavBar: React.FC = () => {
               }>
                 {session ? <>
                   <NavDropdown.Item href="/my-playlists">My profile & playlists</NavDropdown.Item>
-                  <NavDropdown.Item id="login-dropdown-sign-out" href="/api/auth/signout"><BoxArrowRight />Sign Out</NavDropdown.Item>
+                  <NavDropdown.Item id="login-dropdown-sign-out" href="/auth/signout"><BoxArrowRight />Sign Out</NavDropdown.Item>
                   <NavDropdown.Item id="login-dropdown-change-password" href="/auth/change-password"><Lock />Change Password</NavDropdown.Item>
                   <NavDropdown.Divider /><NavDropdown.Header>Template tools</NavDropdown.Header>
                   <NavDropdown.Item id="add-stuff-nav" href="/add">Add Stuff</NavDropdown.Item>
