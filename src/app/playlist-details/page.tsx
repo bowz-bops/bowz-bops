@@ -64,7 +64,7 @@ export default async function PlaylistDetailsPage({
             orderBy: [{ order: 'asc' }, { songId: 'asc' }],
           },
         },
-        orderBy: { likes: 'desc' },
+        orderBy: [{ likes: 'desc' }, { id: 'asc' }],
       }),
       prisma.profile.findMany({
         include: {
@@ -118,7 +118,7 @@ export default async function PlaylistDetailsPage({
         author: dbPlaylist.owner,
         username,
         numSongs: dbPlaylist.numSongs,
-        songCount: songs.length > 0 ? songs.length : dbPlaylist.numSongs,
+        songCount: songs.length,
         likes: dbPlaylist.likes,
         duration: formatPlaylistDuration(dbPlaylist.songs),
         art: resolveArtStyle(dbPlaylist.category, dbPlaylist.id),
@@ -134,6 +134,7 @@ export default async function PlaylistDetailsPage({
 
   return (
     <PlaylistDetails
+      key={requestedId || "default"}
       playlists={playlists}
       initialPlaylist={requestedId}
       playlistId={requestedId}

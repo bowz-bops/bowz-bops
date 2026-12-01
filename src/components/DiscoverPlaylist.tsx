@@ -178,7 +178,7 @@ export default function DiscoverPlaylist({
             </h1>
           </div>
           <span className="preview-badge">
-            <span /> Neon DB · categorized by popular demand
+            <span /> Popular campus playlists
           </span>
         </div>
 
@@ -277,11 +277,11 @@ export default function DiscoverPlaylist({
             <section className="playlist-section" aria-label="No playlists available">
               <div className="empty-library">
                 <Disc />
-                <h3>{dbError ? 'Unable to reach Neon database' : 'No public playlists yet'}</h3>
+                <h3>{dbError ? 'Unable to load playlists' : 'No public playlists yet'}</h3>
                 <p>
                   {dbError
-                    ? 'Check your DATABASE_URL connection string in .env and ensure Prisma migrations and client generation are up to date.'
-                    : 'The Neon database is connected and ready. Seed or create public playlists to see them organized by category here.'}
+                    ? 'Please refresh to try again.'
+                    : 'Create a public playlist to share your music with the community.'}
                 </p>
                 <Link className="primary-music-button mt-2" href="/my-playlists">
                   Go to My Playlists <ArrowRight />
@@ -306,7 +306,7 @@ export default function DiscoverPlaylist({
               .sort((a, b) => {
                 const aLikes = counts[a.id] ?? a.likes;
                 const bLikes = counts[b.id] ?? b.likes;
-                return bLikes - aLikes;
+                return bLikes - aLikes || a.id.localeCompare(b.id, undefined, { numeric: true });
               });
 
             const isExpanded = expandedCategories.has(category) || Boolean(query);
@@ -487,7 +487,7 @@ export default function DiscoverPlaylist({
         </div>
 
         <p className="demo-note">
-          Bowz Bops Discover view connected to the Neon database via Prisma.
+          Find your next campus soundtrack.
         </p>
       </div>
 
