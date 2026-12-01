@@ -1,5 +1,11 @@
 import { test, expect } from './library-fixtures';
-import * as config from '../config/settings.development.json';
+import { readFileSync } from 'node:fs';
+
+type SeedConfig = {
+  defaultPlaylists: { id: number; name: string; owner: string }[];
+  defaultSongs: { playlistId: number; order: number; name: string; artist: string; link: string; duration: number | null }[];
+};
+const config = JSON.parse(readFileSync(new URL('../config/settings.development.json', import.meta.url), 'utf8')) as SeedConfig;
 
 test('all configured seed playlists have ordered tracks and matching cached counts', async ({ library }) => {
   for (const sample of config.defaultPlaylists) {
