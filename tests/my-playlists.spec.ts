@@ -103,7 +103,7 @@ test('shuffle preserves duplicate-titled tracks and database order; empty and on
   const tracks = dialog.locator('[data-track-id]');
   const original = await tracks.evaluateAll((items) => items.map((el) => el.getAttribute('data-track-id')));
   expect(original).toHaveLength(3);
-  await dialog.getByRole('button', { name: 'Shuffle songs' }).click();
+  await dialog.getByRole('button', { name: 'Shuffle song order' }).click();
   const shuffled = await tracks.evaluateAll((items) => items.map((el) => el.getAttribute('data-track-id')));
   expect([...shuffled].sort()).toEqual([...original].sort());
   await expect(dialog.getByText('Same title', { exact: true })).toHaveCount(2);
@@ -114,11 +114,11 @@ test('shuffle preserves duplicate-titled tracks and database order; empty and on
   expect(persisted.map((song) => String(song.songId))).toEqual(original);
   await page.goto(`${baseUrl}/my-playlists?playlist=${library.otherId}`);
   await expect(dialog.getByText('This playlist has no songs yet.')).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Shuffle songs' })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Shuffle song order' })).toBeDisabled();
   await library.db.song.create({ data: { playlistId: library.otherId, name: 'Only song', artist: 'Solo', link: 'https://open.spotify.com/track/solo', duration: 30 } });
   await page.reload();
   await expect(dialog.getByText('Only song', { exact: true })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Shuffle songs' })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Shuffle song order' })).toBeDisabled();
 });
 
 test('private playlists and unauthenticated writes are blocked', async ({ page, request, library }) => {
