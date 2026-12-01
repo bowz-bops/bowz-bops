@@ -24,7 +24,7 @@ import {
   TwitterX,
   Youtube,
 } from 'react-bootstrap-icons';
-import { samplePlaylists, type MockupPlaylist } from './PlaylistDetails';
+import { playlists as samplePlaylists, type Playlist as MockupPlaylist } from '@/lib/mockups/playlists';
 import AlbumArt from './music/AlbumArt';
 import PlaylistDialog from './music/PlaylistDialog';
 
