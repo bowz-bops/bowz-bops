@@ -1,0 +1,89 @@
+import { test, expect, baseUrl, login } from './library-fixtures';
+
+test('library is owned by the session, searchable, sorted and linked to the selected edit ID', async ({ page, library: data }) => {
+  await data.db.playlist.create({ data: { name: 'Alphabet mix', category: 'Chill', owner: data.email, numSongs: 0 } });
+  await data.db.playlist.update({ where: { id: data.ownId }, data: { likes: 5 } });
+  await login(page, data.email);
+  const mine = page.getByRole('region', { name: 'My Playlists' });
+  await expect(mine.getByRole('heading', { name: 'My test mix' })).toBeVisible();
+  await expect(mine.getByText('Campus shared mix', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Search your playlists').fill('nonsense');
+  await expect(page.getByText('No playlists found')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await page.getByLabel('Sort your playlists').selectOption('name');
+  await expect(mine.locator('.playlist-card h3')).toHaveText(['Alphabet mix', 'My test mix']);
+  await page.getByLabel('Sort your playlists').selectOption('likes');
+  await expect(mine.locator('.playlist-card h3')).toHaveText(['My test mix', 'Alphabet mix']);
+  await page.getByLabel('Search your playlists').fill('throwbacks');
+  await expect(mine.locator('.playlist-card h3')).toHaveText(['My test mix']);
+  await mine.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page).toHaveURL(`${baseUrl}/edit-playlist?playlist=${data.ownId}`);
+});
+
+test('save, unsave, undo, refresh and another account remain independent', async ({ page, browser, library }) => {
+  await login(page, library.email);
+  const saved = page.getByRole('region', { name: 'Saved Playlists' });
+  await saved.getByRole('button', { name: 'Remove Campus shared mix from saved playlists' }).click();
+  await expect(saved.getByRole('heading', { name: 'Campus shared mix' })).toHaveCount(0);
+  await page.reload();
+  await expect(saved.getByText('A little room for discovery')).toBeVisible();
+  await page.goto(`${baseUrl}/my-playlists?playlist=${library.otherId}`);
+  await page.getByRole('dialog').getByRole('button', { name: 'Save playlist', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Unsave playlist' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(saved.getByRole('heading', { name: 'Campus shared mix' })).toBeVisible();
+  await saved.getByRole('button', { name: 'Remove Campus shared mix from saved playlists' }).click();
+  await saved.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(saved.getByRole('heading', { name: 'Campus shared mix' })).toBeVisible();
+  for (let i = 0; i < 2; i++) expect((await page.request.put(`${baseUrl}/api/library/saved`, { data: { playlistId: String(library.otherId) } })).ok()).toBeTruthy();
+  const persisted = await page.request.get(`${baseUrl}/api/library`);
+  expect((await persisted.json()).saved.filter((p: { id: string }) => p.id === String(library.otherId))).toHaveLength(1);
+  const freshContext = await browser.newContext();
+  try {
+    const fresh = await freshContext.newPage(); await login(fresh, library.email);
+    await expect(fresh.getByRole('region', { name: 'Saved Playlists' }).getByRole('heading', { name: 'Campus shared mix' })).toBeVisible();
+  } finally { await freshContext.close(); }
+  const otherContext = await browser.newContext();
+  try {
+    const other = await otherContext.newPage(); await login(other, library.otherEmail);
+    await expect(other.getByRole('region', { name: 'My Playlists' }).getByText('My test mix', { exact: true })).toHaveCount(0);
+    await expect(other.getByRole('region', { name: 'Saved Playlists' }).getByText('Campus shared mix', { exact: true })).toHaveCount(0);
+  } finally { await otherContext.close(); }
+});
+
+test('shuffle preserves duplicate-titled tracks and database order; empty and one-song lists work', async ({ page, library }) => {
+  await login(page, library.email);
+  await page.getByRole('region', { name: 'My Playlists' }).getByRole('button', { name: 'View', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const tracks = dialog.locator('[data-track-id]');
+  const original = await tracks.evaluateAll((items) => items.map((el) => el.getAttribute('data-track-id')));
+  expect(original).toHaveLength(3);
+  await dialog.getByRole('button', { name: 'Shuffle songs' }).click();
+  const shuffled = await tracks.evaluateAll((items) => items.map((el) => el.getAttribute('data-track-id')));
+  expect([...shuffled].sort()).toEqual([...original].sort());
+  await expect(dialog.getByText('Same title', { exact: true })).toHaveCount(2);
+  await expect(dialog.locator('a[href^="javascript:"]')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Original order' }).click();
+  expect(await tracks.evaluateAll((items) => items.map((el) => el.getAttribute('data-track-id')))).toEqual(original);
+  const persisted = await library.db.song.findMany({ where: { playlistId: library.ownId }, orderBy: [{ order: 'asc' }, { songId: 'asc' }] });
+  expect(persisted.map((song) => String(song.songId))).toEqual(original);
+  await page.goto(`${baseUrl}/my-playlists?playlist=${library.otherId}`);
+  await expect(dialog.getByText('This playlist has no songs yet.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Shuffle songs' })).toBeDisabled();
+  await library.db.song.create({ data: { playlistId: library.otherId, name: 'Only song', artist: 'Solo', link: 'https://open.spotify.com/track/solo', duration: 30 } });
+  await page.reload();
+  await expect(dialog.getByText('Only song', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Shuffle songs' })).toBeDisabled();
+});
+
+test('private playlists and unauthenticated writes are blocked', async ({ page, request, library }) => {
+  expect((await request.get(`${baseUrl}/api/library`)).status()).toBe(401);
+  expect((await request.put(`${baseUrl}/api/library/saved`, { data: { playlistId: String(library.otherId) } })).status()).toBe(401);
+  expect((await request.put(`${baseUrl}/api/library/profile`, { data: { name: 'No', username: 'no' } })).status()).toBe(401);
+  await login(page, library.email);
+  expect((await page.request.put(`${baseUrl}/api/library/saved`, { data: { playlistId: String(library.privateId) } })).status()).toBe(404);
+  const privateResponse = await page.request.get(`${baseUrl}/api/library?playlist=${library.privateId}`);
+  expect((await privateResponse.json()).selected).toBeNull();
+});
