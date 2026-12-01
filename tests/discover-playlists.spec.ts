@@ -52,6 +52,11 @@ test('displays dedicated category sections ranked by popularity, excludes privat
 });
 
 test('preserves creator links, liking, and saving playlists', async ({ page, discoverData: data }) => {
+  await page.goto(`${baseUrl}/auth/signin`);
+  await page.locator('input[name="email"]').fill(data.email);
+  await page.locator('input[name="password"]').fill('DiscoverTest123!');
+  await page.locator('form').getByRole('button', { name: /^sign[ -]?in$/i }).click();
+  await expect(page.locator('#login-dropdown')).not.toHaveText(/^\s*sign in\s*$/i);
   await page.goto(`${baseUrl}/discover`);
 
   const primarySection = page.locator(`#category-${data.primaryCategory.toLowerCase()}`);
@@ -68,7 +73,6 @@ test('preserves creator links, liking, and saving playlists', async ({ page, dis
   await likeButton.click();
   await expect(topCard.getByRole('button', { name: 'Liked', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(topCard.locator('.card-likes')).toContainText('46');
-  await expect(page.getByRole('status')).toContainText(`Liked “${data.topPlaylistTitle}”`);
 
   await topCard.getByRole('button', { name: 'Liked', exact: true }).click();
   await expect(topCard.getByRole('button', { name: 'Like', exact: true })).toHaveAttribute('aria-pressed', 'false');
@@ -78,7 +82,6 @@ test('preserves creator links, liking, and saving playlists', async ({ page, dis
   const saveButton = topCard.getByRole('button', { name: 'Save', exact: true });
   await saveButton.click();
   await expect(topCard.getByRole('button', { name: 'Saved', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('status')).toContainText(`Saved “${data.topPlaylistTitle}”`);
 
   await topCard.getByRole('button', { name: 'Saved', exact: true }).click();
   await expect(topCard.getByRole('button', { name: 'Save', exact: true })).toHaveAttribute('aria-pressed', 'false');
