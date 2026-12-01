@@ -27,129 +27,10 @@ import {
   TwitterX,
   Youtube,
 } from 'react-bootstrap-icons';
-import { playlists as mockupPlaylists, type Playlist as MockupPlaylist } from '@/lib/mockups/playlists';
+import type { Playlist as PrismaPlaylist, Song as PrismaSong } from '@prisma/client';
+import type { Playlist as AlbumArtPlaylist } from '@/lib/mockups/playlists';
 import AlbumArt from './music/AlbumArt';
-
-export type { MockupPlaylist };
-
-/** Complete campus playlist collection accessible across components */
-export const samplePlaylists: MockupPlaylist[] = [
-  ...mockupPlaylists,
-  {
-    id: 'hamilton-stacks',
-    title: 'Hamilton Stacks',
-    category: 'Studying',
-    creator: 'Katrina',
-    username: 'katrina',
-    songCount: 14,
-    likes: 53,
-    duration: '52 min',
-    art: 'study',
-    caption: 'FOURTH FLOOR SILENCE',
-    description: 'Deep ambient soundscapes and quiet piano for crunch time and finals week.',
-    songs: [
-      { title: 'Treefingers', artist: 'Radiohead', duration: '3:42' },
-      { title: 'Avril 14th', artist: 'Aphex Twin', duration: '2:05' },
-      { title: 'An Ending (Ascent)', artist: 'Brian Eno', duration: '4:26' },
-    ],
-  },
-  {
-    id: 'sandy-afternoon',
-    title: 'Sandy Afternoon',
-    category: 'Beach',
-    creator: 'Kai',
-    username: 'kai',
-    songCount: 18,
-    likes: 62,
-    duration: '1 hr 4 min',
-    art: 'beach',
-    caption: 'WARM SANDS',
-    description: 'Acoustic jams, surf anthems, and sunshine rhythms for long days by the water.',
-    songs: [
-      { title: 'Santeria', artist: 'Sublime', duration: '3:03' },
-      { title: 'Sunday Morning', artist: 'Maroon 5', duration: '4:02' },
-      { title: 'Could You Be Loved', artist: 'Bob Marley', duration: '3:57' },
-    ],
-  },
-  {
-    id: 'pr-breaker',
-    title: 'PR Breaker',
-    category: 'Workout',
-    creator: 'Koa',
-    username: 'katrina',
-    songCount: 12,
-    likes: 48,
-    duration: '44 min',
-    art: 'gym',
-    caption: 'HEAVY ROTATION',
-    description: 'Bass drops, heavy beats, and adrenaline for the Stan Sheriff Center weight room.',
-    songs: [
-      { title: 'Till I Collapse', artist: 'Eminem', duration: '4:57' },
-      { title: 'Power', artist: 'Kanye West', duration: '4:52' },
-      { title: 'Remember the Name', artist: 'Fort Minor', duration: '3:50' },
-    ],
-  },
-  {
-    id: 'cardio-crush',
-    title: 'Cardio Crush',
-    category: 'Workout',
-    creator: 'Katrina',
-    username: 'katrina',
-    songCount: 11,
-    likes: 35,
-    duration: '40 min',
-    art: 'gym',
-    caption: 'KEEP MOVING',
-    description: 'Fast BPM tracks and driving synths for morning runs along Ala Moana.',
-    songs: [
-      { title: 'Can’t Hold Us', artist: 'Macklemore', duration: '4:18' },
-      { title: 'Don’t You Worry Child', artist: 'Swedish House Mafia', duration: '3:32' },
-      { title: 'Eye of the Tiger', artist: 'Survivor', duration: '4:04' },
-    ],
-  },
-  {
-    id: 'sunset-lanai',
-    title: 'Sunset Lānaʻi',
-    category: 'Chill',
-    creator: 'Leilani',
-    username: 'leilani',
-    songCount: 16,
-    likes: 64,
-    duration: '59 min',
-    art: 'sunset',
-    caption: 'EVENING GLOW',
-    description: 'Cool trade winds and mellow acoustic melodies on the dorm balcony.',
-    songs: [
-      { title: 'Japanese Denim', artist: 'Daniel Caesar', duration: '4:30' },
-      { title: 'Peach', artist: 'Kevin Abstract', duration: '2:56' },
-      { title: 'Sunflower', artist: 'Rex Orange County', duration: '4:12' },
-    ],
-  },
-  {
-    id: 'manoa-house-party',
-    title: 'Mānoa House Party',
-    category: 'Party',
-    creator: 'Maya',
-    username: 'maya',
-    songCount: 22,
-    likes: 59,
-    duration: '1 hr 18 min',
-    art: 'night',
-    caption: 'ALOHA FRIDAY',
-    description: 'High energy bangers and throwback crowd-pleasers for Friday nights in the valley.',
-    songs: [
-      { title: 'Around the World', artist: 'Daft Punk', duration: '7:09' },
-      { title: 'Dance the Night', artist: 'Dua Lipa', duration: '2:56' },
-      { title: 'One More Time', artist: 'Daft Punk', duration: '5:20' },
-    ],
-  },
-];
-
-export const playlists: MockupPlaylist[] = samplePlaylists;
-
-export function getPlaylists(): MockupPlaylist[] {
-  return samplePlaylists;
-}
+import { usePlaylistInteractions } from '@/hooks/usePlaylistInteractions';
 
 export type NormalizedTrack = {
   id: string | number;
@@ -157,32 +38,43 @@ export type NormalizedTrack = {
   artist: string;
   duration: string;
   date?: string;
+  genre?: string | null;
   link?: string | null;
 };
 
 export type SongInput =
+  | PrismaSong
   | {
+      songId?: number;
       id?: string | number;
+      order?: number;
       title?: string;
       name?: string;
       artist?: string;
       author?: string;
-      duration?: string;
+      duration?: string | number | null;
+      year?: number | null;
       date?: string;
+      genre?: string | null;
       link?: string | null;
       playlistId?: number | null;
     };
 
 export type PlaylistInput =
-  | MockupPlaylist
+  | PrismaPlaylist
+  | (PrismaPlaylist & { songs?: SongInput[] })
+  | AlbumArtPlaylist
   | {
       id?: string | number;
       name?: string;
       title?: string;
       author?: string;
+      owner?: string;
       creator?: string;
       username?: string;
       category?: string;
+      numSongs?: number;
+      songCount?: number;
       likes?: number;
       duration?: string;
       art?: string;
@@ -201,17 +93,25 @@ export interface PlaylistDetailsProps {
    */
   playlistId?: string | number;
   /**
-   * Full playlist object from Prisma or mockup data.
+   * Full playlist object from Prisma.
    */
   playlist?: PlaylistInput | null;
   /**
-   * List of songs (matching user's parameter `song: Song[]`).
+   * All public playlists loaded from the Neon database.
+   */
+  playlists?: PlaylistInput[];
+  /**
+   * List of songs (matching `song: Song[]`).
    */
   song?: SongInput[];
   /**
    * Plural alias for `song`.
    */
   songs?: SongInput[];
+  /**
+   * Indicates if the database connection failed.
+   */
+  dbError?: boolean;
 }
 
 const copyPlatforms = [
@@ -220,66 +120,36 @@ const copyPlatforms = [
   { name: 'YouTube', Icon: Youtube, instructions: 'Paste the link into a YouTube video description.' },
 ];
 
-/** Expanded full track lists for sample playlists to show a rich tracklist when no custom songs are provided */
-const samplePlaylistTracks: Record<string, NormalizedTrack[]> = {
-  'study-session': [
-    { id: 'ss-1', title: 'Aruarian Dance', artist: 'Nujabes', duration: '4:10', date: '2004', link: 'https://open.spotify.com' },
-    { id: 'ss-2', title: 'A Walk', artist: 'Tycho', duration: '5:16', date: '2011', link: 'https://open.spotify.com' },
-    { id: 'ss-3', title: 'Weightless', artist: 'Marconi Union', duration: '8:09', date: '2011', link: 'https://open.spotify.com' },
-    { id: 'ss-4', title: 'Feather', artist: 'Nujabes feat. Cise Starr', duration: '2:55', date: '2005', link: 'https://open.spotify.com' },
-    { id: 'ss-5', title: 'First Breath After Coma', artist: 'Explosions in the Sky', duration: '9:33', date: '2003', link: 'https://open.spotify.com' },
-    { id: 'ss-6', title: 'Awake', artist: 'Tycho', duration: '4:43', date: '2014', link: 'https://open.spotify.com' },
-    { id: 'ss-7', title: 'Dayvan Cowboy', artist: 'Boards of Canada', duration: '5:00', date: '2005', link: 'https://open.spotify.com' },
-    { id: 'ss-8', title: 'Ki', artist: 'Bonobo', duration: '3:57', date: '2010', link: 'https://open.spotify.com' },
-    { id: 'ss-9', title: 'We Move Lightly', artist: 'Dustin O’Halloran', duration: '3:03', date: '2011', link: 'https://open.spotify.com' },
-    { id: 'ss-10', title: 'An Ending (Ascent)', artist: 'Brian Eno', duration: '4:26', date: '1983', link: 'https://open.spotify.com' },
-    { id: 'ss-11', title: 'Avril 14th', artist: 'Aphex Twin', duration: '2:05', date: '2001', link: 'https://open.spotify.com' },
-    { id: 'ss-12', title: 'Treefingers', artist: 'Radiohead', duration: '3:42', date: '2000', link: 'https://open.spotify.com' },
-  ],
-  'beach-day': [
-    { id: 'bd-1', title: 'Amber', artist: '311', duration: '3:28', date: '2001', link: 'https://open.spotify.com' },
-    { id: 'bd-2', title: 'Better Together', artist: 'Jack Johnson', duration: '3:27', date: '2005', link: 'https://open.spotify.com' },
-    { id: 'bd-3', title: 'Island in the Sun', artist: 'Weezer', duration: '3:20', date: '2001', link: 'https://open.spotify.com' },
-    { id: 'bd-4', title: 'Somewhere Over the Rainbow', artist: 'Israel Kamakawiwoʻole', duration: '5:08', date: '1993', link: 'https://open.spotify.com' },
-    { id: 'bd-5', title: 'Banana Pancakes', artist: 'Jack Johnson', duration: '3:12', date: '2005', link: 'https://open.spotify.com' },
-    { id: 'bd-6', title: 'Santeria', artist: 'Sublime', duration: '3:03', date: '1996', link: 'https://open.spotify.com' },
-    { id: 'bd-7', title: 'Waves', artist: 'Mr. Probz', duration: '3:28', date: '2013', link: 'https://open.spotify.com' },
-    { id: 'bd-8', title: 'Put Your Records On', artist: 'Corinne Bailey Rae', duration: '3:35', date: '2006', link: 'https://open.spotify.com' },
-    { id: 'bd-9', title: 'Sunday Morning', artist: 'Maroon 5', duration: '4:02', date: '2002', link: 'https://open.spotify.com' },
-    { id: 'bd-10', title: 'Riptide', artist: 'Vance Joy', duration: '3:24', date: '2013', link: 'https://open.spotify.com' },
-    { id: 'bd-11', title: 'Could You Be Loved', artist: 'Bob Marley & The Wailers', duration: '3:57', date: '1980', link: 'https://open.spotify.com' },
-    { id: 'bd-12', title: 'Upside Down', artist: 'Jack Johnson', duration: '3:28', date: '2006', link: 'https://open.spotify.com' },
-    { id: 'bd-13', title: 'Steal My Kisses', artist: 'Ben Harper', duration: '4:05', date: '1999', link: 'https://open.spotify.com' },
-    { id: 'bd-14', title: 'Floating', artist: 'Surfaces', duration: '3:05', date: '2019', link: 'https://open.spotify.com' },
-    { id: 'bd-15', title: 'Sittin’ On The Dock of the Bay', artist: 'Otis Redding', duration: '2:44', date: '1968', link: 'https://open.spotify.com' },
-  ],
-  'gym-mix': [
-    { id: 'gm-1', title: 'Stronger', artist: 'Kanye West', duration: '5:12', date: '2007', link: 'https://open.spotify.com' },
-    { id: 'gm-2', title: 'Titanium', artist: 'David Guetta, Sia', duration: '4:05', date: '2011', link: 'https://open.spotify.com' },
-    { id: 'gm-3', title: 'Levels', artist: 'Avicii', duration: '3:19', date: '2011', link: 'https://open.spotify.com' },
-    { id: 'gm-4', title: 'Till I Collapse', artist: 'Eminem, Nate Dogg', duration: '4:57', date: '2002', link: 'https://open.spotify.com' },
-    { id: 'gm-5', title: 'Power', artist: 'Kanye West', duration: '4:52', date: '2010', link: 'https://open.spotify.com' },
-    { id: 'gm-6', title: 'Can’t Hold Us', artist: 'Macklemore & Ryan Lewis', duration: '4:18', date: '2012', link: 'https://open.spotify.com' },
-    { id: 'gm-7', title: 'Lose Yourself', artist: 'Eminem', duration: '5:26', date: '2002', link: 'https://open.spotify.com' },
-    { id: 'gm-8', title: 'Don’t You Worry Child', artist: 'Swedish House Mafia', duration: '3:32', date: '2012', link: 'https://open.spotify.com' },
-    { id: 'gm-9', title: 'Remember the Name', artist: 'Fort Minor', duration: '3:50', date: '2005', link: 'https://open.spotify.com' },
-    { id: 'gm-10', title: 'Eye of the Tiger', artist: 'Survivor', duration: '4:04', date: '1982', link: 'https://open.spotify.com' },
-  ],
-  'golden-hour': [
-    { id: 'gh-1', title: 'Pink + White', artist: 'Frank Ocean', duration: '3:04', date: '2016', link: 'https://open.spotify.com' },
-    { id: 'gh-2', title: 'Sunset Lover', artist: 'Petit Biscuit', duration: '3:57', date: '2015', link: 'https://open.spotify.com' },
-    { id: 'gh-3', title: 'golden hour', artist: 'JVKE', duration: '3:29', date: '2022', link: 'https://open.spotify.com' },
-    { id: 'gh-4', title: 'Redbone', artist: 'Childish Gambino', duration: '5:26', date: '2016', link: 'https://open.spotify.com' },
-    { id: 'gh-5', title: 'Electric Feel', artist: 'MGMT', duration: '3:49', date: '2007', link: 'https://open.spotify.com' },
-    { id: 'gh-6', title: 'Location', artist: 'Khalid', duration: '3:39', date: '2017', link: 'https://open.spotify.com' },
-    { id: 'gh-7', title: 'Best Part', artist: 'Daniel Caesar, H.E.R.', duration: '3:29', date: '2017', link: 'https://open.spotify.com' },
-    { id: 'gh-8', title: 'Japanese Denim', artist: 'Daniel Caesar', duration: '4:30', date: '2016', link: 'https://open.spotify.com' },
-    { id: 'gh-9', title: 'Peach', artist: 'Kevin Abstract', duration: '2:56', date: '2019', link: 'https://open.spotify.com' },
-    { id: 'gh-10', title: 'Sunflower', artist: 'Rex Orange County', duration: '4:12', date: '2017', link: 'https://open.spotify.com' },
-    { id: 'gh-11', title: 'Warm Thoughts', artist: 'Flume', duration: '3:48', date: '2012', link: 'https://open.spotify.com' },
-    { id: 'gh-12', title: 'So Good At Being In Trouble', artist: 'Unknown Mortal Orchestra', duration: '3:50', date: '2013', link: 'https://open.spotify.com' },
-  ],
-};
+const ART_STYLES = ['study', 'beach', 'gym', 'sunset', 'ocean', 'night', 'loops'] as const;
+
+function resolveArtStyle(category: string, idSeed: string | number): string {
+  const normalized = category.trim().toLowerCase();
+  if (normalized.includes('study')) return 'study';
+  if (normalized.includes('beach')) return 'beach';
+  if (normalized.includes('work') || normalized.includes('gym')) return 'gym';
+  if (normalized.includes('chill')) return 'sunset';
+  if (normalized.includes('commut')) return 'ocean';
+  if (normalized.includes('party')) return 'night';
+  if (normalized.includes('throwback')) return 'loops';
+  const numeric = Number(idSeed);
+  if (!Number.isNaN(numeric)) {
+    return ART_STYLES[Math.abs(numeric) % ART_STYLES.length];
+  }
+  return 'study';
+}
+
+function formatDurationValue(duration: string | number | null | undefined): string {
+  if (typeof duration === 'number') {
+    if (duration <= 0) return '0:00';
+    const mins = Math.floor(duration / 60);
+    const secs = duration % 60;
+    return `${mins}:${String(secs).padStart(2, '0')}`;
+  }
+  if (typeof duration === 'string' && duration.trim().length > 0) {
+    return duration;
+  }
+  return '0:00';
+}
 
 function normalizeSong(song: SongInput, index: number): NormalizedTrack {
   const title =
@@ -292,118 +162,117 @@ function normalizeSong(song: SongInput, index: number): NormalizedTrack {
     ('author' in song && song.author) ||
     'Unknown Artist';
 
-  let duration = '3:30';
-  if ('duration' in song && song.duration) {
-    duration = song.duration;
-  } else if ('date' in song && song.date && /^\d+:\d+$/.test(song.date)) {
-    duration = song.date;
-  }
+  const duration = formatDurationValue('duration' in song ? song.duration : undefined);
 
-  const date = ('date' in song && song.date) || '2026';
+  const date =
+    ('year' in song && song.year ? String(song.year) : undefined) ||
+    ('date' in song && song.date) ||
+    '—';
+
+  const genre = ('genre' in song && song.genre) || null;
   const link = ('link' in song && song.link) || null;
-  const id = ('id' in song && song.id !== undefined) ? song.id : `track-${index + 1}`;
+  const id =
+    ('songId' in song && song.songId !== undefined)
+      ? song.songId
+      : ('id' in song && song.id !== undefined)
+        ? song.id
+        : `track-${index + 1}`;
 
-  return { id, title, artist, duration, date, link };
+  return { id, title, artist, duration, date, genre, link };
 }
 
 function parseDurationSeconds(dur: string): number {
   const parts = dur.split(':').map((p) => parseInt(p, 10));
-  if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+  if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
     return parts[0] * 60 + parts[1];
   }
-  return 210;
+  return 0;
 }
 
 function formatTotalTime(tracks: NormalizedTrack[]): string {
   const totalSec = tracks.reduce((acc, t) => acc + parseDurationSeconds(t.duration), 0);
+  if (totalSec <= 0) return '0 min';
   const hours = Math.floor(totalSec / 3600);
   const minutes = Math.floor((totalSec % 3600) / 60);
   if (hours > 0) {
     return `${hours} hr ${minutes} min`;
   }
-  return `${minutes} min`;
+  return `${Math.max(1, minutes)} min`;
+}
+
+function getPlaylistId(p: PlaylistInput): string {
+  if ('id' in p && p.id !== undefined) return String(p.id);
+  return 'playlist';
+}
+
+function getPlaylistTitle(p: PlaylistInput): string {
+  if ('title' in p && p.title) return p.title;
+  if ('name' in p && p.name) return p.name;
+  return 'Untitled Playlist';
+}
+
+function getPlaylistCreator(p: PlaylistInput): { creator: string; username: string } {
+  const explicitCreator =
+    ('creator' in p && p.creator) ||
+    ('author' in p && p.author) ||
+    ('owner' in p && p.owner) ||
+    '';
+
+  const explicitUsername = 'username' in p && p.username ? p.username : '';
+  const fallback = explicitCreator.includes('@') ? explicitCreator.split('@')[0] : explicitCreator;
+
+  return {
+    creator: explicitCreator.includes('@') ? fallback : explicitCreator || 'Campus Creator',
+    username: explicitUsername || fallback || 'campus',
+  };
 }
 
 export default function PlaylistDetails({
   initialPlaylist,
   playlistId,
   playlist: passedPlaylist,
+  playlists: dbPlaylists = [],
   song: passedSongSingle,
   songs: passedSongPlural,
+  dbError = false,
 }: PlaylistDetailsProps = {}) {
-  // Support initial lookup similar to MyPlaylists({ initialPlaylist })
-  const defaultMock = samplePlaylists.find(
-    (p) =>
-      p.id === initialPlaylist ||
-      p.id === String(playlistId) ||
-      p.title.toLowerCase() === String(initialPlaylist).toLowerCase(),
-  ) || samplePlaylists[0];
+  const availablePlaylists = useMemo(() => {
+    if (dbPlaylists.length > 0) return dbPlaylists;
+    if (passedPlaylist) return [passedPlaylist];
+    return [];
+  }, [dbPlaylists, passedPlaylist]);
+
+  const initialTarget = initialPlaylist ?? (playlistId !== undefined ? String(playlistId) : undefined);
+
+  const defaultPlaylist = useMemo(() => {
+    if (passedPlaylist) return passedPlaylist;
+    if (!availablePlaylists.length) return null;
+    if (initialTarget) {
+      const targetLower = initialTarget.toLowerCase();
+      const matched = availablePlaylists.find(
+        (p) =>
+          getPlaylistId(p).toLowerCase() === targetLower ||
+          getPlaylistTitle(p).toLowerCase() === targetLower,
+      );
+      if (matched) return matched;
+    }
+    return initialTarget ? null : availablePlaylists[0];
+  }, [passedPlaylist, availablePlaylists, initialTarget]);
 
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string>(
-    passedPlaylist && 'id' in passedPlaylist ? String(passedPlaylist.id) : defaultMock.id,
+    defaultPlaylist ? getPlaylistId(defaultPlaylist) : '',
   );
 
-  // Active playlist information
-  const activeMockup = samplePlaylists.find((p) => p.id === selectedPlaylistId) || defaultMock;
-
-  const playlistTitle =
-    (passedPlaylist && (('title' in passedPlaylist && passedPlaylist.title) || ('name' in passedPlaylist && passedPlaylist.name))) ||
-    activeMockup.title;
-
-  const playlistCategory =
-    (passedPlaylist && 'category' in passedPlaylist && passedPlaylist.category) ||
-    activeMockup.category ||
-    'Campus Mix';
-
-  const playlistCreator =
-    (passedPlaylist && (('creator' in passedPlaylist && passedPlaylist.creator) || ('author' in passedPlaylist && passedPlaylist.author))) ||
-    activeMockup.creator;
-
-  const playlistUsername =
-    (passedPlaylist && 'username' in passedPlaylist && passedPlaylist.username) ||
-    activeMockup.username;
-
-  const playlistDescription =
-    (passedPlaylist && 'description' in passedPlaylist && passedPlaylist.description) ||
-    activeMockup.description;
-
-  const playlistArt =
-    (passedPlaylist && 'art' in passedPlaylist && passedPlaylist.art) ||
-    activeMockup.art ||
-    'study';
-
-  const playlistCaption =
-    (passedPlaylist && 'caption' in passedPlaylist && passedPlaylist.caption) ||
-    activeMockup.caption ||
-    'UH MĀNOA SELECTS';
-
-  // Resolve songs list from props or sample data
-  const rawSongList = useMemo(() => {
-    if (passedSongPlural && passedSongPlural.length > 0) return passedSongPlural;
-    if (passedSongSingle && passedSongSingle.length > 0) return passedSongSingle;
-    if (passedPlaylist && 'songs' in passedPlaylist && Array.isArray(passedPlaylist.songs) && passedPlaylist.songs.length > 0) {
-      return passedPlaylist.songs;
-    }
-    // Check rich sample dictionary
-    if (samplePlaylistTracks[selectedPlaylistId]) {
-      return samplePlaylistTracks[selectedPlaylistId];
-    }
-    // Fall back to mockup songs
-    return activeMockup.songs;
-  }, [passedSongPlural, passedSongSingle, passedPlaylist, selectedPlaylistId, activeMockup.songs]);
-
-  const allTracks: NormalizedTrack[] = useMemo(() => {
-    return rawSongList.map((item, index) => normalizeSong(item, index));
-  }, [rawSongList]);
+  const activePlaylist = useMemo(() => {
+    if (availablePlaylists.length === 0) return null;
+    const found = availablePlaylists.find((p) => getPlaylistId(p) === selectedPlaylistId);
+    return found || defaultPlaylist;
+  }, [availablePlaylists, selectedPlaylistId, defaultPlaylist]);
 
   // UI state variables matching MyPlaylists and Leaderboard
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'track' | 'title' | 'artist' | 'duration'>('track');
-  const [likes, setLikes] = useState<number>(
-    (passedPlaylist && passedPlaylist.likes !== undefined ? passedPlaylist.likes : activeMockup.likes) || 12,
-  );
-  const [isLiked, setIsLiked] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
+  const { savedIds: savedPlaylistIds, likedIds: likedPlaylistIds, counts, error: interactionError, busy, toggle } = usePlaylistInteractions();
   const [likedTrackIds, setLikedTrackIds] = useState<Set<string | number>>(new Set());
   const [playingTrack, setPlayingTrack] = useState<NormalizedTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -415,9 +284,48 @@ export default function PlaylistDetails({
   const [copyError, setCopyError] = useState(false);
   const [noticeModal, setNoticeModal] = useState<string | null>(null);
 
+  const activeId = activePlaylist ? getPlaylistId(activePlaylist) : 'none';
+  const playlistTitle = activePlaylist ? getPlaylistTitle(activePlaylist) : 'Playlist Details';
+  const playlistCategory =
+    (activePlaylist && 'category' in activePlaylist && activePlaylist.category) || 'Campus Mix';
+  const { creator: playlistCreator, username: playlistUsername } = activePlaylist
+    ? getPlaylistCreator(activePlaylist)
+    : { creator: 'Campus Creator', username: 'campus' };
+  const playlistDescription =
+    (activePlaylist && 'description' in activePlaylist && activePlaylist.description) ||
+    `${playlistCategory} playlist curated by ${playlistCreator}.`;
+  const playlistArt =
+    (activePlaylist && 'art' in activePlaylist && activePlaylist.art) ||
+    resolveArtStyle(playlistCategory, activeId);
+  const playlistCaption =
+    (activePlaylist && 'caption' in activePlaylist && activePlaylist.caption) ||
+    `${playlistCategory.toUpperCase()} SELECTS`;
+
+  const baseLikes =
+    (activePlaylist && 'likes' in activePlaylist && typeof activePlaylist.likes === 'number'
+      ? activePlaylist.likes
+      : 0);
+  const isLiked = likedPlaylistIds.has(activeId);
+  const isSaved = savedPlaylistIds.has(activeId);
+  const likes = counts[activeId] ?? baseLikes;
+
+  // Resolve songs list from Neon playlist or direct song props
+  const rawSongList = useMemo(() => {
+    if (activePlaylist && 'songs' in activePlaylist && Array.isArray(activePlaylist.songs) && activePlaylist.songs.length > 0) {
+      return activePlaylist.songs;
+    }
+    if (passedSongPlural && passedSongPlural.length > 0) return passedSongPlural;
+    if (passedSongSingle && passedSongSingle.length > 0) return passedSongSingle;
+    return [];
+  }, [activePlaylist, passedSongPlural, passedSongSingle]);
+
+  const allTracks: NormalizedTrack[] = useMemo(() => {
+    return rawSongList.map((item, index) => normalizeSong(item, index));
+  }, [rawSongList]);
+
   const shareUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}/my-playlists?playlist=${selectedPlaylistId}`
-    : `https://bowz-bops.uh.edu/my-playlists?playlist=${selectedPlaylistId}`;
+    ? `${window.location.origin}/playlist-details?playlist=${encodeURIComponent(activeId)}`
+    : `https://bowz-bops.uh.edu/playlist-details?playlist=${encodeURIComponent(activeId)}`;
 
   const copyShareLink = async (instructions = '') => {
     setShareMessage('');
@@ -433,19 +341,8 @@ export default function PlaylistDetails({
     }
   };
 
-  const toggleLikePlaylist = () => {
-    if (isLiked) {
-      setLikes((prev) => Math.max(0, prev - 1));
-      setIsLiked(false);
-    } else {
-      setLikes((prev) => prev + 1);
-      setIsLiked(true);
-    }
-  };
-
-  const toggleSavePlaylist = () => {
-    setIsSaved((prev) => !prev);
-  };
+  const toggleLikePlaylist = () => { void toggle(activeId, 'likes'); };
+  const toggleSavePlaylist = () => { void toggle(activeId, 'saved'); };
 
   const toggleLikeTrack = (id: string | number) => {
     setLikedTrackIds((prev) => {
@@ -468,7 +365,7 @@ export default function PlaylistDetails({
   // Filter & sort tracks
   const filteredTracks = useMemo(() => {
     let result = allTracks.filter((t) =>
-      `${t.title} ${t.artist} ${t.date || ''}`.toLowerCase().includes(query.toLowerCase()),
+      `${t.title} ${t.artist} ${t.date || ''} ${t.genre || ''}`.toLowerCase().includes(query.toLowerCase()),
     );
 
     if (sort === 'title') {
@@ -482,26 +379,99 @@ export default function PlaylistDetails({
   }, [allTracks, query, sort]);
 
   const totalDurationText = formatTotalTime(allTracks);
+  const displaySongCount =
+    allTracks.length > 0
+      ? allTracks.length
+      : (activePlaylist && 'numSongs' in activePlaylist && typeof activePlaylist.numSongs === 'number'
+          ? activePlaylist.numSongs
+          : activePlaylist && 'songCount' in activePlaylist && typeof activePlaylist.songCount === 'number'
+            ? activePlaylist.songCount
+            : 0);
 
-  // Construct mock playlist object for AlbumArt
-  const currentAlbumArtPlaylist: MockupPlaylist = {
-    ...activeMockup,
+  // Empty state when Neon DB has no public playlists yet (and no song prop was passed)
+  if (!activePlaylist && allTracks.length === 0) {
+    return (
+      <main className="music-page" id="playlist-details-page">
+        <div className="music-container">
+        {interactionError && <p role="alert">{interactionError}</p>}
+          <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <Link className="text-music-link" href="/discover">
+              ← Back to Discover
+            </Link>
+            <Link className="text-music-link" href="/my-playlists">
+              My Playlists <ArrowRight />
+            </Link>
+          </div>
+
+          <div className="page-intro">
+            <div>
+              <p className="eyebrow">BOWZ BOPS ROTATION · COMPLETE TRACKLIST</p>
+              <h1>
+                Playlist <span>Details</span>
+                <span className="title-dot">.</span>
+              </h1>
+            </div>
+            <span className="preview-badge">
+              <span /> Neon DB · {dbError ? 'connection error' : 'awaiting playlists'}
+            </span>
+          </div>
+
+          <section className="playlist-section" aria-label="No playlist available">
+            <div className="empty-library">
+              <Disc />
+              <h3>{dbError ? 'Unable to reach Neon database' : initialTarget ? 'Playlist unavailable' : 'No public playlists yet'}</h3>
+              <p>
+                {dbError
+                  ? 'Check your DATABASE_URL connection string in .env and ensure Prisma migrations and client generation are up to date.'
+                  : 'The Neon database is connected and ready. Seed or create public playlists to view their full tracklists here.'}
+              </p>
+              <Link className="primary-music-button mt-2" href="/discover">
+                Back to Discover <ArrowRight />
+              </Link>
+            </div>
+          </section>
+
+          <p className="demo-note">
+            Bowz Bops playlist detail view connected to the Neon database via Prisma.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  // Construct AlbumArt-compatible object
+  const currentAlbumArtPlaylist: AlbumArtPlaylist = {
+    id: activeId,
     title: playlistTitle,
     category: playlistCategory,
     creator: playlistCreator,
+    username: playlistUsername,
+    songCount: displaySongCount,
+    likes,
+    duration: totalDurationText,
     art: playlistArt,
     caption: playlistCaption,
+    description: playlistDescription,
+    songs: allTracks.map((t) => ({
+      title: t.title,
+      artist: t.artist,
+      duration: t.duration,
+    })),
   };
 
   return (
     <main className="music-page" id="playlist-details-page">
       <div className="music-container">
+        {interactionError && <p role="alert">{interactionError}</p>}
         {/* Navigation breadcrumb */}
         <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-          <Link className="text-music-link" href="/my-playlists">
-            ← Back to My Playlists
+          <Link className="text-music-link" href="/discover">
+            ← Back to Discover
           </Link>
           <div className="d-flex align-items-center gap-3">
+            <Link className="text-music-link" href="/my-playlists">
+              My Playlists
+            </Link>
             <Link className="text-music-link" href="/leaderboard">
               View Leaderboard <ArrowRight />
             </Link>
@@ -518,7 +488,7 @@ export default function PlaylistDetails({
             </h1>
           </div>
           <span className="preview-badge">
-            <span /> {allTracks.length} tracks · {totalDurationText}
+            <span /> Neon DB · {displaySongCount} tracks · {totalDurationText}
           </span>
         </div>
 
@@ -552,7 +522,7 @@ export default function PlaylistDetails({
 
               <div className="profile-stats">
                 <span>
-                  <strong>{allTracks.length}</strong> songs
+                  <strong>{displaySongCount}</strong> songs
                 </span>
                 <span>
                   <strong>{totalDurationText}</strong> length
@@ -566,7 +536,7 @@ export default function PlaylistDetails({
               <div className="d-flex align-items-center gap-2 mt-3 flex-wrap">
                 <button
                   className={`primary-music-button ${isLiked ? 'btn-success' : ''}`}
-                  onClick={toggleLikePlaylist}
+                  disabled={busy} onClick={toggleLikePlaylist}
                   aria-label={isLiked ? 'Unlike playlist' : 'Like playlist'}
                 >
                   {isLiked ? <HeartFill /> : <Heart />} {isLiked ? 'Liked' : 'Like'} ({likes})
@@ -583,7 +553,7 @@ export default function PlaylistDetails({
                 <button
                   className="primary-music-button"
                   style={{ background: isSaved ? '#274b36' : '#eff2e6', color: isSaved ? '#fff' : '#274b36', borderColor: '#d3dcce' }}
-                  onClick={toggleSavePlaylist}
+                  disabled={busy} onClick={toggleSavePlaylist}
                   aria-label={isSaved ? 'Remove from saved' : 'Save playlist'}
                 >
                   {isSaved ? <><BookmarkCheckFill /> Saved</> : <><Bookmark /> Save</>}
@@ -659,166 +629,178 @@ export default function PlaylistDetails({
           </div>
 
           {/* Library Toolbar matching MyPlaylists */}
-          <div className="library-toolbar">
-            <label className="library-search">
-              <Search />
-              <input
-                aria-label="Search songs in playlist"
-                placeholder="Find a song by title or artist…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
+          {allTracks.length > 0 && (
+            <div className="library-toolbar">
+              <label className="library-search">
+                <Search />
+                <input
+                  aria-label="Search songs in playlist"
+                  placeholder="Find a song by title, artist, or genre…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
 
-            <label className="sort-control">
-              Sort by{' '}
-              <select
-                aria-label="Sort songs in playlist"
-                value={sort}
-                onChange={(e) => setSort(e.target.value as 'track' | 'title' | 'artist' | 'duration')}
-              >
-                <option value="track">Track order</option>
-                <option value="title">Song title (A–Z)</option>
-                <option value="artist">Artist (A–Z)</option>
-                <option value="duration">Duration (longest)</option>
-              </select>
-            </label>
-          </div>
+              <label className="sort-control">
+                Sort by{' '}
+                <select
+                  aria-label="Sort songs in playlist"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as 'track' | 'title' | 'artist' | 'duration')}
+                >
+                  <option value="track">Track order</option>
+                  <option value="title">Song title (A–Z)</option>
+                  <option value="artist">Artist (A–Z)</option>
+                  <option value="duration">Duration (longest)</option>
+                </select>
+              </label>
+            </div>
+          )}
 
           {/* Full Song Table matching Leaderboard chart-table design */}
-          <div className="chart-table-wrap">
-            <table className="chart-table">
-              <thead>
-                <tr>
-                  <th scope="col" style={{ width: '56px' }}>#</th>
-                  <th scope="col">Track / Artist</th>
-                  <th scope="col" className="category-column">Year / Date</th>
-                  <th scope="col" className="songs-column"><Clock size={12} className="me-1" /> Duration</th>
-                  <th scope="col">Stream</th>
-                  <th scope="col" style={{ textAlign: 'right' }}>
-                    <span className="visually-hidden">Favorite</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredTracks.map((track, idx) => {
-                  const isCurrent = playingTrack?.id === track.id && isPlaying;
-                  const isFavorited = likedTrackIds.has(track.id);
+          {filteredTracks.length > 0 ? (
+            <div className="chart-table-wrap">
+              <table className="chart-table">
+                <thead>
+                  <tr>
+                    <th scope="col" style={{ width: '56px' }}>#</th>
+                    <th scope="col">Track / Artist</th>
+                    <th scope="col" className="category-column">Year / Genre</th>
+                    <th scope="col" className="songs-column"><Clock size={12} className="me-1" /> Duration</th>
+                    <th scope="col">Stream</th>
+                    <th scope="col" style={{ textAlign: 'right' }}>
+                      <span className="visually-hidden">Favorite</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredTracks.map((track, idx) => {
+                    const isCurrent = playingTrack?.id === track.id && isPlaying;
+                    const isFavorited = likedTrackIds.has(track.id);
 
-                  return (
-                    <tr key={String(track.id)} style={isCurrent ? { background: '#f5f7ed' } : undefined}>
-                      <td>
-                        <button
-                          className="table-playlist-cover play-track-btn"
-                          onClick={() => togglePlayTrack(track)}
-                          aria-label={isCurrent ? `Pause ${track.title}` : `Play ${track.title}`}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            padding: '4px',
-                            color: isCurrent ? '#255038' : '#73836d',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {isCurrent ? <PauseFill size={16} /> : <PlayFill size={16} />}
-                          <span className="table-rank ms-1">{String(idx + 1).padStart(2, '0')}</span>
-                        </button>
-                      </td>
-
-                      <td>
-                        <div className="table-playlist">
-                          <span>
-                            <strong style={{ color: isCurrent ? '#1d4834' : '#274d36' }}>
-                              {track.title}
-                            </strong>
-                            <span>{track.artist}</span>
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="category-column">
-                        <span className="category-pill">{track.date || '2026'}</span>
-                      </td>
-
-                      <td className="songs-column" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                        {track.duration}
-                      </td>
-
-                      <td>
-                        {track.link ? (
-                          <a
-                            href={track.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-music-link"
-                            title={`Listen to ${track.title}`}
+                    return (
+                      <tr key={String(track.id)} style={isCurrent ? { background: '#f5f7ed' } : undefined}>
+                        <td>
+                          <button
+                            className="table-playlist-cover play-track-btn"
+                            onClick={() => togglePlayTrack(track)}
+                            aria-label={isCurrent ? `Pause ${track.title}` : `Play ${track.title}`}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: '4px',
+                              color: isCurrent ? '#255038' : '#73836d',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              cursor: 'pointer',
+                            }}
                           >
-                            Listen <ArrowUpRight size={12} />
-                          </a>
-                        ) : (
-                          <span className="muted" style={{ fontSize: '11px' }}>Audio track</span>
-                        )}
-                      </td>
+                            {isCurrent ? <PauseFill size={16} /> : <PlayFill size={16} />}
+                            <span className="table-rank ms-1">{String(idx + 1).padStart(2, '0')}</span>
+                          </button>
+                        </td>
 
-                      <td style={{ textAlign: 'right' }}>
-                        <button
-                          className={`like-control ${isFavorited ? 'is-liked' : ''}`}
-                          aria-label={isFavorited ? `Unlike ${track.title}` : `Like ${track.title}`}
-                          aria-pressed={isFavorited}
-                          onClick={() => toggleLikeTrack(track.id)}
-                        >
-                          {isFavorited ? <HeartFill /> : <Heart />}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        <td>
+                          <div className="table-playlist">
+                            <span>
+                              <strong style={{ color: isCurrent ? '#1d4834' : '#274d36' }}>
+                                {track.title}
+                              </strong>
+                              <span>{track.artist}</span>
+                            </span>
+                          </div>
+                        </td>
 
-          {/* Empty search results state matching MyPlaylists */}
-          {!filteredTracks.length && (
+                        <td className="category-column">
+                          <span className="category-pill">
+                            {track.genre ? `${track.date || '—'} · ${track.genre}` : (track.date || '—')}
+                          </span>
+                        </td>
+
+                        <td className="songs-column" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                          {track.duration}
+                        </td>
+
+                        <td>
+                          {track.link ? (
+                            <a
+                              href={track.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-music-link"
+                              title={`Listen to ${track.title}`}
+                            >
+                              Listen <ArrowUpRight size={12} />
+                            </a>
+                          ) : (
+                            <span className="muted" style={{ fontSize: '11px' }}>Audio track</span>
+                          )}
+                        </td>
+
+                        <td style={{ textAlign: 'right' }}>
+                          <button
+                            className={`like-control ${isFavorited ? 'is-liked' : ''}`}
+                            aria-label={isFavorited ? `Unlike ${track.title}` : `Like ${track.title}`}
+                            aria-pressed={isFavorited}
+                            onClick={() => toggleLikeTrack(track.id)}
+                          >
+                            {isFavorited ? <HeartFill /> : <Heart />}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
             <div className="empty-library mt-3">
               <Disc />
-              <h3>No songs found</h3>
-              <p>Try searching for a different song title or artist name.</p>
-              <button onClick={() => setQuery('')}>Clear search</button>
+              <h3>{allTracks.length === 0 ? 'No songs in this playlist yet' : 'No songs found'}</h3>
+              <p>
+                {allTracks.length === 0
+                  ? 'Songs added to this playlist in the Neon database will appear here.'
+                  : 'Try searching for a different song title or artist name.'}
+              </p>
+              {query && <button onClick={() => setQuery('')}>Clear search</button>}
             </div>
           )}
         </section>
 
-        {/* Switch Playlist Section (Allow user to browse tracklists of other playlists) */}
-        <section className="playlist-section saved-section mt-5" aria-labelledby="other-playlists-heading">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">EXPLORE OTHER MIXES</p>
-              <h2 id="other-playlists-heading">Other Campus Playlists</h2>
-              <p>Check out the full song selections of other student favorites.</p>
+        {/* Switch Playlist Section (Allow user to browse tracklists of other DB playlists) */}
+        {availablePlaylists.length > 1 && (
+          <section className="playlist-section saved-section mt-5" aria-labelledby="other-playlists-heading">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">EXPLORE OTHER MIXES</p>
+                <h2 id="other-playlists-heading">Other Campus Playlists</h2>
+                <p>Check out the full song selections of other student favorites.</p>
+              </div>
+              <Link className="text-music-link" href="/leaderboard">
+                View all on Leaderboard <ArrowRight />
+              </Link>
             </div>
-            <Link className="text-music-link" href="/leaderboard">
-              View all on Leaderboard <ArrowRight />
-            </Link>
-          </div>
 
-          <div className="category-tabs" role="group" aria-label="Switch playlist selection">
-            {samplePlaylists.map((p) => (
-              <button
-                key={p.id}
-                className={p.id === selectedPlaylistId ? 'selected' : ''}
-                onClick={() => {
-                  setSelectedPlaylistId(p.id);
-                  setQuery('');
-                  setPlayingTrack(null);
-                }}
-              >
-                <span>◎</span> {p.title}
-              </button>
-            ))}
-          </div>
-        </section>
+            <div className="category-tabs" role="group" aria-label="Switch playlist selection">
+              {availablePlaylists.map((p) => {
+                const pid = getPlaylistId(p);
+                return (
+                  <button
+                    key={pid}
+                    className={pid === activeId ? 'selected' : ''}
+                    onClick={() => {
+                      setSelectedPlaylistId(pid);
+                      setQuery('');
+                      setPlayingTrack(null);
+                    }}
+                  >
+                    <span>◎</span> {getPlaylistTitle(p)}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* Bottom CTA & Community signature matching Leaderboard & MyPlaylists */}
         <aside className="chart-cta mt-5">
@@ -839,7 +821,7 @@ export default function PlaylistDetails({
         </div>
 
         <p className="demo-note">
-          Bowz Bops playlist detail view. Sample tracks, mock streams, and campus selections for M1 preview.
+          Bowz Bops playlist detail view connected to the Neon database via Prisma.
         </p>
       </div>
 
@@ -908,7 +890,7 @@ export default function PlaylistDetails({
           <Modal.Title>{noticeModal}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          This will open the {noticeModal} flow once database integration is active. You can browse all songs in the current preview.
+          This will open the {noticeModal} flow once playlist editing is wired up.
         </Modal.Body>
         <Modal.Footer>
           <Button variant="light" onClick={() => setNoticeModal(null)}>Close</Button>
