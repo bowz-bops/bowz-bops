@@ -27,7 +27,7 @@ export default function LibraryDialog({ playlist, saved, onSave, onClose, busy, 
       <p>{playlist.category} · {playlist.songCount} songs · {playlist.duration}</p>
       <p>Curated by {playlist.creator}{playlist.username && ` @${playlist.username}`}</p>
       <div className="d-flex gap-2 flex-wrap">
-        <Button disabled={tracks.length < 2} onClick={() => { setTracks(shuffleTracks(tracks)); setShuffled(true); }}>Shuffle songs</Button>
+        <Button disabled={tracks.length < 2} onClick={() => { setTracks(shuffleTracks(tracks)); setShuffled(true); }}>Shuffle song order</Button>
         <Button variant="outline-secondary" disabled={!shuffled} onClick={() => { setTracks(playlist.songs); setShuffled(false); }}>Original order</Button>
         <Button disabled={busy} onClick={onSave}>{saved ? 'Unsave playlist' : 'Save playlist'}</Button>
       </div>
