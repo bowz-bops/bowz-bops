@@ -3,6 +3,7 @@
 .music-navbar {
   background: #13372b !important;
   min-height: 79px;
+  flex-shrink: 0;
   border-bottom: 1px solid #3d5943;
   font-family: Arial, sans-serif;
 }
@@ -65,7 +66,7 @@
 }
 
 .music-navbar .navbar-toggler-icon {
-  filter: invert(1);
+  filter: none;
 }
 
 .music-navbar .navbar-nav:last-child .nav-link {
@@ -126,28 +127,45 @@
 }
 
 @media (max-width: 991px) {
-  .music-navbar > .container {
-    padding-inline: 25px;
-  }
-
-  .music-navbar .nav-link {
-    padding: 12px 0 !important;
-    margin: 0;
-  }
-
-  .music-navbar .nav-link.active::after {
-    bottom: 5px;
-    right: auto;
-    width: 28px;
-  }
-
-  .music-navbar .navbar-collapse {
-    padding: 15px 0;
-  }
-
+  .music-navbar > .container { padding-inline: 20px; }
   .music-navbar .navbar-brand {
-    padding-block: 16px;
+    margin-right: 12px;
+    padding-block: 12px;
+    font-size: 23px;
+    gap: 8px;
   }
+  .music-navbar .navbar-toggler {
+    min-width: 46px;
+    min-height: 46px;
+    padding: 8px;
+    border-color: #c3cfbd;
+  }
+  .music-navbar .navbar-collapse {
+    margin-top: 8px;
+    padding: 12px 0;
+    border-top: 1px solid #628074;
+  }
+  .music-navbar .nav-link, .music-navbar .nav-link:focus {
+    color: #f5efd9;
+    font-size: 17px;
+    font-weight: 500;
+    min-height: 48px;
+    padding: 12px 16px !important;
+    margin: 2px 0;
+    border-radius: 8px;
+  }
+  .music-navbar .nav-link:hover, .music-navbar .nav-link.active {
+    color: #ffe398;
+    background: #28533f;
+  }
+  .music-navbar .nav-link.active::after { display: none; }
+  .music-navbar .dropdown-menu { font-size: 16px; margin-top: 4px; }
+  .music-navbar .dropdown-item { padding: 12px; white-space: normal; }
+}
+
+@media (max-width: 359px) {
+  .music-navbar > .container { padding-inline: 14px; }
+  .music-navbar .navbar-brand { font-size: 21px; gap: 6px; }
 }
 
 @media (max-width: 700px) {
