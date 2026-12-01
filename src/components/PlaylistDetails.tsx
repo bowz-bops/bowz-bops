@@ -6,7 +6,6 @@ import { Button, Form, Modal } from 'react-bootstrap';
 import {
   ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
   Bookmark,
   BookmarkCheckFill,
   BoxArrowUpRight,
@@ -18,9 +17,7 @@ import {
   Heart,
   HeartFill,
   Instagram,
-  PauseFill,
   PlayFill,
-  Plus,
   Search,
   Share,
   Spotify,
@@ -31,6 +28,7 @@ import type { Playlist as PrismaPlaylist, Song as PrismaSong } from '@prisma/cli
 import type { Playlist as AlbumArtPlaylist } from '@/lib/mockups/playlists';
 import AlbumArt from './music/AlbumArt';
 import { usePlaylistInteractions } from '@/hooks/usePlaylistInteractions';
+import { spotifyTrackUrl } from '@/lib/spotify-links';
 
 export type NormalizedTrack = {
   id: string | number;
@@ -170,7 +168,7 @@ function normalizeSong(song: SongInput, index: number): NormalizedTrack {
     '—';
 
   const genre = ('genre' in song && song.genre) || null;
-  const link = ('link' in song && song.link) || null;
+  const link = spotifyTrackUrl(('link' in song && song.link) || null);
   const id =
     ('songId' in song && song.songId !== undefined)
       ? song.songId
@@ -259,30 +257,19 @@ export default function PlaylistDetails({
     return initialTarget ? null : availablePlaylists[0];
   }, [passedPlaylist, availablePlaylists, initialTarget]);
 
-  const [selectedPlaylistId, setSelectedPlaylistId] = useState<string>(
-    defaultPlaylist ? getPlaylistId(defaultPlaylist) : '',
-  );
-
-  const activePlaylist = useMemo(() => {
-    if (availablePlaylists.length === 0) return null;
-    const found = availablePlaylists.find((p) => getPlaylistId(p) === selectedPlaylistId);
-    return found || defaultPlaylist;
-  }, [availablePlaylists, selectedPlaylistId, defaultPlaylist]);
+  const activePlaylist = defaultPlaylist;
 
   // UI state variables matching MyPlaylists and Leaderboard
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'track' | 'title' | 'artist' | 'duration'>('track');
   const { savedIds: savedPlaylistIds, likedIds: likedPlaylistIds, counts, error: interactionError, busy, toggle } = usePlaylistInteractions();
-  const [likedTrackIds, setLikedTrackIds] = useState<Set<string | number>>(new Set());
   const [playingTrack, setPlayingTrack] = useState<NormalizedTrack | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
 
   // Modals & sharing matching MyPlaylists
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shareMessage, setShareMessage] = useState('');
   const [copyError, setCopyError] = useState(false);
-  const [noticeModal, setNoticeModal] = useState<string | null>(null);
 
   const activeId = activePlaylist ? getPlaylistId(activePlaylist) : 'none';
   const playlistTitle = activePlaylist ? getPlaylistTitle(activePlaylist) : 'Playlist Details';
@@ -344,24 +331,6 @@ export default function PlaylistDetails({
   const toggleLikePlaylist = () => { void toggle(activeId, 'likes'); };
   const toggleSavePlaylist = () => { void toggle(activeId, 'saved'); };
 
-  const toggleLikeTrack = (id: string | number) => {
-    setLikedTrackIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const togglePlayTrack = (track: NormalizedTrack) => {
-    if (playingTrack?.id === track.id) {
-      setIsPlaying(!isPlaying);
-    } else {
-      setPlayingTrack(track);
-      setIsPlaying(true);
-    }
-  };
-
   // Filter & sort tracks
   const filteredTracks = useMemo(() => {
     let result = allTracks.filter((t) =>
@@ -379,14 +348,7 @@ export default function PlaylistDetails({
   }, [allTracks, query, sort]);
 
   const totalDurationText = formatTotalTime(allTracks);
-  const displaySongCount =
-    allTracks.length > 0
-      ? allTracks.length
-      : (activePlaylist && 'numSongs' in activePlaylist && typeof activePlaylist.numSongs === 'number'
-          ? activePlaylist.numSongs
-          : activePlaylist && 'songCount' in activePlaylist && typeof activePlaylist.songCount === 'number'
-            ? activePlaylist.songCount
-            : 0);
+  const displaySongCount = allTracks.length;
 
   // Empty state when Neon DB has no public playlists yet (and no song prop was passed)
   if (!activePlaylist && allTracks.length === 0) {
@@ -412,18 +374,18 @@ export default function PlaylistDetails({
               </h1>
             </div>
             <span className="preview-badge">
-              <span /> Neon DB · {dbError ? 'connection error' : 'awaiting playlists'}
+              <span /> {dbError ? 'connection error' : 'awaiting playlists'}
             </span>
           </div>
 
           <section className="playlist-section" aria-label="No playlist available">
             <div className="empty-library">
               <Disc />
-              <h3>{dbError ? 'Unable to reach Neon database' : initialTarget ? 'Playlist unavailable' : 'No public playlists yet'}</h3>
+              <h3>{dbError ? 'Unable to load playlist' : initialTarget ? 'Playlist unavailable' : 'No public playlists yet'}</h3>
               <p>
                 {dbError
-                  ? 'Check your DATABASE_URL connection string in .env and ensure Prisma migrations and client generation are up to date.'
-                  : 'The Neon database is connected and ready. Seed or create public playlists to view their full tracklists here.'}
+                  ? 'Please refresh to try again.'
+                  : 'This playlist may be private or no longer available. Browse Discover for another mix.'}
               </p>
               <Link className="primary-music-button mt-2" href="/discover">
                 Back to Discover <ArrowRight />
@@ -432,7 +394,7 @@ export default function PlaylistDetails({
           </section>
 
           <p className="demo-note">
-            Bowz Bops playlist detail view connected to the Neon database via Prisma.
+            Discover the music behind your campus community.
           </p>
         </div>
       </main>
@@ -488,7 +450,7 @@ export default function PlaylistDetails({
             </h1>
           </div>
           <span className="preview-badge">
-            <span /> Neon DB · {displaySongCount} tracks · {totalDurationText}
+            <span /> {displaySongCount} tracks · {totalDurationText}
           </span>
         </div>
 
@@ -567,50 +529,23 @@ export default function PlaylistDetails({
           </div>
         </section>
 
-        {/* Now Playing Bar (Interactive Audio Simulator) */}
-        {playingTrack && (
-          <aside
-            className="chart-cta mt-4 p-3 d-flex align-items-center justify-content-between flex-wrap"
-            role="region"
-            aria-label="Now playing preview"
-            style={{ background: '#eef2e3', border: '1px solid #d4dfcb' }}
-          >
-            <div className="d-flex align-items-center gap-3">
-              <button
-                className="primary-music-button p-2"
-                style={{ width: '40px', height: '40px', borderRadius: '50%' }}
-                onClick={() => setIsPlaying(!isPlaying)}
-                aria-label={isPlaying ? 'Pause preview' : 'Resume preview'}
-              >
-                {isPlaying ? <PauseFill size={20} /> : <PlayFill size={20} />}
-              </button>
-              <div>
-                <span className="eyebrow" style={{ color: '#4d693f', display: 'block', marginBottom: '2px' }}>
-                  {isPlaying ? 'NOW PLAYING PREVIEW' : 'PAUSED'}
-                </span>
-                <strong style={{ fontSize: '15px', color: '#173c30' }}>{playingTrack.title}</strong>
-                <span className="muted ms-2">— {playingTrack.artist}</span>
-              </div>
+        {playingTrack?.link && (
+          <section className="playlist-section" aria-label="Spotify player">
+            <div className="section-heading">
+              <h2>{playingTrack.title}</h2>
+              <Button variant="light" onClick={() => setPlayingTrack(null)}>Close player</Button>
             </div>
-
-            <div className="d-flex align-items-center gap-3">
-              <span className="category-pill">{playingTrack.duration}</span>
-              {playingTrack.link && (
-                <a
-                  href={playingTrack.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-music-link"
-                  title="Open in streaming service"
-                >
-                  Open Stream <BoxArrowUpRight size={13} />
-                </a>
-              )}
-              <Button variant="link" size="sm" className="text-muted p-0" onClick={() => setPlayingTrack(null)}>
-                Dismiss
-              </Button>
-            </div>
-          </aside>
+            <iframe
+              title={`Spotify player for ${playingTrack.title}`}
+              src={playingTrack.link.replace('/track/', '/embed/track/')}
+              width="100%" height="152" style={{ border: 0, borderRadius: 12 }}
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="lazy"
+            />
+            <a href={playingTrack.link} target="_blank" rel="noopener noreferrer" className="text-music-link">
+              Open in Spotify <BoxArrowUpRight />
+            </a>
+          </section>
         )}
 
         {/* Tracklist Section */}
@@ -623,9 +558,6 @@ export default function PlaylistDetails({
               </h2>
               <p>Full list of tracks in this playlist rotation.</p>
             </div>
-            <button className="primary-music-button" onClick={() => setNoticeModal('Add Song')}>
-              <Plus size={21} /> Add Song
-            </button>
           </div>
 
           {/* Library Toolbar matching MyPlaylists */}
@@ -668,36 +600,16 @@ export default function PlaylistDetails({
                     <th scope="col" className="category-column">Year / Genre</th>
                     <th scope="col" className="songs-column"><Clock size={12} className="me-1" /> Duration</th>
                     <th scope="col">Stream</th>
-                    <th scope="col" style={{ textAlign: 'right' }}>
-                      <span className="visually-hidden">Favorite</span>
-                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredTracks.map((track, idx) => {
-                    const isCurrent = playingTrack?.id === track.id && isPlaying;
-                    const isFavorited = likedTrackIds.has(track.id);
+                    const isCurrent = playingTrack?.id === track.id;
 
                     return (
                       <tr key={String(track.id)} style={isCurrent ? { background: '#f5f7ed' } : undefined}>
                         <td>
-                          <button
-                            className="table-playlist-cover play-track-btn"
-                            onClick={() => togglePlayTrack(track)}
-                            aria-label={isCurrent ? `Pause ${track.title}` : `Play ${track.title}`}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              padding: '4px',
-                              color: isCurrent ? '#255038' : '#73836d',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            {isCurrent ? <PauseFill size={16} /> : <PlayFill size={16} />}
-                            <span className="table-rank ms-1">{String(idx + 1).padStart(2, '0')}</span>
-                          </button>
+                          <span className="table-rank">{String(idx + 1).padStart(2, '0')}</span>
                         </td>
 
                         <td>
@@ -723,30 +635,24 @@ export default function PlaylistDetails({
 
                         <td>
                           {track.link ? (
+                            <span className="d-flex gap-2 flex-wrap">
+                            <button className="text-music-link" onClick={() => setPlayingTrack(track)} aria-label={`Preview ${track.title} on Spotify`}><PlayFill /> Preview</button>
                             <a
                               href={track.link}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-music-link"
-                              title={`Listen to ${track.title}`}
+                              aria-label={`Listen to ${track.title} on Spotify`}
                             >
-                              Listen <ArrowUpRight size={12} />
+                              Spotify <BoxArrowUpRight size={12} />
                             </a>
+                            </span>
                           ) : (
-                            <span className="muted" style={{ fontSize: '11px' }}>Audio track</span>
+                            <span className="muted">Spotify link unavailable</span>
                           )}
                         </td>
 
-                        <td style={{ textAlign: 'right' }}>
-                          <button
-                            className={`like-control ${isFavorited ? 'is-liked' : ''}`}
-                            aria-label={isFavorited ? `Unlike ${track.title}` : `Like ${track.title}`}
-                            aria-pressed={isFavorited}
-                            onClick={() => toggleLikeTrack(track.id)}
-                          >
-                            {isFavorited ? <HeartFill /> : <Heart />}
-                          </button>
-                        </td>
+
                       </tr>
                     );
                   })}
@@ -759,7 +665,7 @@ export default function PlaylistDetails({
               <h3>{allTracks.length === 0 ? 'No songs in this playlist yet' : 'No songs found'}</h3>
               <p>
                 {allTracks.length === 0
-                  ? 'Songs added to this playlist in the Neon database will appear here.'
+                  ? 'Songs will appear here when the owner adds them.'
                   : 'Try searching for a different song title or artist name.'}
               </p>
               {query && <button onClick={() => setQuery('')}>Clear search</button>}
@@ -785,17 +691,13 @@ export default function PlaylistDetails({
               {availablePlaylists.map((p) => {
                 const pid = getPlaylistId(p);
                 return (
-                  <button
+                  <Link
                     key={pid}
                     className={pid === activeId ? 'selected' : ''}
-                    onClick={() => {
-                      setSelectedPlaylistId(pid);
-                      setQuery('');
-                      setPlayingTrack(null);
-                    }}
+                    href={`/playlist-details?playlist=${encodeURIComponent(pid)}`}
                   >
                     <span>◎</span> {getPlaylistTitle(p)}
-                  </button>
+                  </Link>
                 );
               })}
             </div>
@@ -808,7 +710,7 @@ export default function PlaylistDetails({
             <span className="eyebrow">UH MĀNOA COMMUNITY SOUNDTRACK</span>
             <h2>Have songs to add or want to make your own mix?</h2>
           </div>
-          <Link className="primary-music-button" href="/my-playlists">
+          <Link className="primary-music-button" href="/create-playlist">
             Create Playlist <ArrowRight />
           </Link>
           <ArrowDownRight className="cta-arrow" aria-hidden="true" />
@@ -821,7 +723,7 @@ export default function PlaylistDetails({
         </div>
 
         <p className="demo-note">
-          Bowz Bops playlist detail view connected to the Neon database via Prisma.
+          Discover the music behind your campus community.
         </p>
       </div>
 
@@ -884,18 +786,6 @@ export default function PlaylistDetails({
         </Modal.Footer>
       </Modal>
 
-      {/* Notice Modal matching MyPlaylists / Navbar */}
-      <Modal show={!!noticeModal} onHide={() => setNoticeModal(null)} centered contentClassName="music-modal">
-        <Modal.Header closeButton>
-          <Modal.Title>{noticeModal}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          This will open the {noticeModal} flow once playlist editing is wired up.
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="light" onClick={() => setNoticeModal(null)}>Close</Button>
-        </Modal.Footer>
-      </Modal>
     </main>
   );
 }

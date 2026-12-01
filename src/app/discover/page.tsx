@@ -60,10 +60,10 @@ export default async function DiscoverPage({
         where: { visibility: 'public' },
         include: {
           songs: {
-            orderBy: { order: 'asc' },
+            orderBy: [{ order: 'asc' }, { songId: 'asc' }],
           },
         },
-        orderBy: { likes: 'desc' },
+        orderBy: [{ likes: 'desc' }, { id: 'asc' }],
       }),
       prisma.profile.findMany({
         include: {
@@ -99,7 +99,7 @@ export default async function DiscoverPage({
         category: dbPlaylist.category,
         creator,
         username,
-        songCount: dbPlaylist.songs.length > 0 ? dbPlaylist.songs.length : dbPlaylist.numSongs,
+        songCount: dbPlaylist.songs.length,
         likes: dbPlaylist.likes,
         duration: formatPlaylistDuration(dbPlaylist.songs),
         art: resolveArtStyle(dbPlaylist.category, dbPlaylist.id),
