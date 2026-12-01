@@ -26,6 +26,7 @@ import {
 } from 'react-bootstrap-icons';
 import type { Playlist } from '@/lib/mockups/playlists';
 import AlbumArt from './music/AlbumArt';
+import { usePlaylistInteractions } from '@/hooks/usePlaylistInteractions';
 import PlaylistDialog from './music/PlaylistDialog';
 
 export interface DiscoverPlaylistProps {
@@ -94,15 +95,14 @@ export default function DiscoverPlaylist({
 
   // Interactive user state
   const [query, setQuery] = useState('');
-  const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const { likedIds, savedIds, counts, error: interactionError, busy, toggle } = usePlaylistInteractions();
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(
     new Set(initialCategory ? [initialCategory] : []),
   );
   const [viewPlaylist, setViewPlaylist] = useState<Playlist | null>(
     () => allPlaylists.find((p) => p.id === initialPlaylist) || null,
   );
-  const [notice, setNotice] = useState('');
+  const [notice] = useState('');
 
   // Sharing state
   const [sharePlaylist, setSharePlaylist] = useState<Playlist | null>(null);
@@ -119,35 +119,8 @@ export default function DiscoverPlaylist({
     });
   };
 
-  const toggleLike = (playlist: Playlist) => {
-    const isCurrentlyLiked = likedIds.has(playlist.id);
-    setLikedIds((prev) => {
-      const next = new Set(prev);
-      if (isCurrentlyLiked) next.delete(playlist.id);
-      else next.add(playlist.id);
-      return next;
-    });
-    setNotice(
-      isCurrentlyLiked
-        ? `Removed like from “${playlist.title}”.`
-        : `Liked “${playlist.title}”! Count updated in this preview.`,
-    );
-  };
-
-  const toggleSave = (playlist: Playlist) => {
-    const isCurrentlySaved = savedIds.has(playlist.id);
-    setSavedIds((prev) => {
-      const next = new Set(prev);
-      if (isCurrentlySaved) next.delete(playlist.id);
-      else next.add(playlist.id);
-      return next;
-    });
-    setNotice(
-      isCurrentlySaved
-        ? `Removed “${playlist.title}” from your saved mixes.`
-        : `Saved “${playlist.title}” to your collection!`,
-    );
-  };
+  const toggleLike = (playlist: Playlist) => { void toggle(playlist.id, 'likes'); };
+  const toggleSave = (playlist: Playlist) => { void toggle(playlist.id, 'saved'); };
 
   const openShare = (playlist: Playlist) => {
     setSharePlaylist(playlist);
@@ -184,6 +157,7 @@ export default function DiscoverPlaylist({
   return (
     <main className="music-page" id="discover-playlists-page">
       <div className="music-container">
+        {interactionError && <p role="alert">{interactionError}</p>}
         {/* Breadcrumb & Navigation */}
         <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
           <Link className="text-music-link" href="/leaderboard">
@@ -329,8 +303,8 @@ export default function DiscoverPlaylist({
                 return searchTarget.includes(query.toLowerCase());
               })
               .sort((a, b) => {
-                const aLikes = a.likes + (likedIds.has(a.id) ? 1 : 0);
-                const bLikes = b.likes + (likedIds.has(b.id) ? 1 : 0);
+                const aLikes = counts[a.id] ?? a.likes;
+                const bLikes = counts[b.id] ?? b.likes;
                 return bLikes - aLikes;
               });
 
@@ -382,7 +356,7 @@ export default function DiscoverPlaylist({
                       {visiblePlaylists.map((playlist) => {
                         const isLiked = likedIds.has(playlist.id);
                         const isSaved = savedIds.has(playlist.id);
-                        const currentLikes = playlist.likes + (isLiked ? 1 : 0);
+                        const currentLikes = counts[playlist.id] ?? playlist.likes;
 
                         return (
                           <article className="playlist-card" key={playlist.id}>
@@ -429,7 +403,7 @@ export default function DiscoverPlaylist({
                                 </button>
 
                                 <button
-                                  onClick={() => toggleLike(playlist)}
+                                  disabled={busy} onClick={() => toggleLike(playlist)}
                                   className={isLiked ? 'text-danger' : ''}
                                   title={isLiked ? 'Unlike playlist' : 'Like playlist'}
                                   aria-pressed={isLiked}
@@ -438,7 +412,7 @@ export default function DiscoverPlaylist({
                                 </button>
 
                                 <button
-                                  onClick={() => toggleSave(playlist)}
+                                  disabled={busy} onClick={() => toggleSave(playlist)}
                                   title={isSaved ? 'Remove from saved' : 'Save for later'}
                                   aria-pressed={isSaved}
                                   style={{ color: isSaved ? '#274b36' : undefined, fontWeight: isSaved ? 700 : undefined }}
