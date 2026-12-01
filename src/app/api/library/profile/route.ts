@@ -1,10 +1,12 @@
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { normalizeProfilePhoto } from '@/lib/profile-photo';
 import { Prisma } from '@prisma/client';
 
 export async function PUT(request: Request) {
   const session = await auth();
   if (!session?.user?.email) return Response.json({ error: 'Please sign in.' }, { status: 401 });
+  if (Number(request.headers.get('content-length')) > 1_500_000) return Response.json({ error: 'Profile update is too large.' }, { status: 413 });
   let fields;
   try { fields = await request.json(); } catch { return Response.json({ error: 'Invalid profile.' }, { status: 400 }); }
   const name = typeof fields?.name === 'string' ? fields.name.trim() : '';
@@ -13,12 +15,18 @@ export async function PUT(request: Request) {
   if (!name || name.length > 40 || !/^[a-zA-Z0-9_]{1,30}$/.test(username) || bio.length > 180) {
     return Response.json({ error: 'Use a display name of 1–40 characters, a username of 1–30 letters, numbers or underscores, and a bio up to 180 characters.' }, { status: 400 });
   }
-  const user = await prisma.user.findUnique({ where: { email: session.user.email } });
+  const user = await prisma.user.findUnique({ where: { email: session.user.email }, include: { Profile: true } });
   if (!user) return Response.json({ error: 'Account not found.' }, { status: 401 });
+  let photo: string | null | undefined;
+  if (Object.prototype.hasOwnProperty.call(fields, 'photo') && fields.photo !== (user.Profile?.profilePicture || '')) {
+    try { photo = await normalizeProfilePhoto(fields.photo); }
+    catch (error) { return Response.json({ error: error instanceof Error ? error.message : 'Invalid picture.' }, { status: 400 }); }
+  }
+  const photoUpdate = photo === undefined ? {} : { profilePicture: photo };
   try {
     // The account comes only from the session; submitted IDs and owners are ignored.
-    await prisma.profile.upsert({ where: { profileId: user.id }, create: { profileId: user.id, displayName: name, username, bio: bio || null }, update: { displayName: name, username, bio: bio || null } });
-    return Response.json({ name, username, bio });
+    await prisma.profile.upsert({ where: { profileId: user.id }, create: { profileId: user.id, displayName: name, username, bio: bio || null, ...photoUpdate }, update: { displayName: name, username, bio: bio || null, ...photoUpdate } });
+    return Response.json({ name, username, bio, photo: photo === undefined ? (user.Profile?.profilePicture || '') : (photo || '') });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return Response.json({ error: 'That username is already taken. Please choose another.' }, { status: 409 });
     console.error('Profile update failed', error);
