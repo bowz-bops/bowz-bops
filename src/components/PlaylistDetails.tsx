@@ -30,6 +30,7 @@ import {
 import type { Playlist as PrismaPlaylist, Song as PrismaSong } from '@prisma/client';
 import type { Playlist as AlbumArtPlaylist } from '@/lib/mockups/playlists';
 import AlbumArt from './music/AlbumArt';
+import { usePlaylistInteractions } from '@/hooks/usePlaylistInteractions';
 
 export type NormalizedTrack = {
   id: string | number;
@@ -255,7 +256,7 @@ export default function PlaylistDetails({
       );
       if (matched) return matched;
     }
-    return availablePlaylists[0];
+    return initialTarget ? null : availablePlaylists[0];
   }, [passedPlaylist, availablePlaylists, initialTarget]);
 
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string>(
@@ -265,14 +266,13 @@ export default function PlaylistDetails({
   const activePlaylist = useMemo(() => {
     if (availablePlaylists.length === 0) return null;
     const found = availablePlaylists.find((p) => getPlaylistId(p) === selectedPlaylistId);
-    return found || defaultPlaylist || availablePlaylists[0];
+    return found || defaultPlaylist;
   }, [availablePlaylists, selectedPlaylistId, defaultPlaylist]);
 
   // UI state variables matching MyPlaylists and Leaderboard
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'track' | 'title' | 'artist' | 'duration'>('track');
-  const [likedPlaylistIds, setLikedPlaylistIds] = useState<Set<string>>(new Set());
-  const [savedPlaylistIds, setSavedPlaylistIds] = useState<Set<string>>(new Set());
+  const { savedIds: savedPlaylistIds, likedIds: likedPlaylistIds, counts, error: interactionError, busy, toggle } = usePlaylistInteractions();
   const [likedTrackIds, setLikedTrackIds] = useState<Set<string | number>>(new Set());
   const [playingTrack, setPlayingTrack] = useState<NormalizedTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -307,7 +307,7 @@ export default function PlaylistDetails({
       : 0);
   const isLiked = likedPlaylistIds.has(activeId);
   const isSaved = savedPlaylistIds.has(activeId);
-  const likes = baseLikes + (isLiked ? 1 : 0);
+  const likes = counts[activeId] ?? baseLikes;
 
   // Resolve songs list from Neon playlist or direct song props
   const rawSongList = useMemo(() => {
@@ -341,23 +341,8 @@ export default function PlaylistDetails({
     }
   };
 
-  const toggleLikePlaylist = () => {
-    setLikedPlaylistIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(activeId)) next.delete(activeId);
-      else next.add(activeId);
-      return next;
-    });
-  };
-
-  const toggleSavePlaylist = () => {
-    setSavedPlaylistIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(activeId)) next.delete(activeId);
-      else next.add(activeId);
-      return next;
-    });
-  };
+  const toggleLikePlaylist = () => { void toggle(activeId, 'likes'); };
+  const toggleSavePlaylist = () => { void toggle(activeId, 'saved'); };
 
   const toggleLikeTrack = (id: string | number) => {
     setLikedTrackIds((prev) => {
@@ -408,6 +393,7 @@ export default function PlaylistDetails({
     return (
       <main className="music-page" id="playlist-details-page">
         <div className="music-container">
+        {interactionError && <p role="alert">{interactionError}</p>}
           <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
             <Link className="text-music-link" href="/discover">
               ← Back to Discover
@@ -433,7 +419,7 @@ export default function PlaylistDetails({
           <section className="playlist-section" aria-label="No playlist available">
             <div className="empty-library">
               <Disc />
-              <h3>{dbError ? 'Unable to reach Neon database' : 'No public playlists yet'}</h3>
+              <h3>{dbError ? 'Unable to reach Neon database' : initialTarget ? 'Playlist unavailable' : 'No public playlists yet'}</h3>
               <p>
                 {dbError
                   ? 'Check your DATABASE_URL connection string in .env and ensure Prisma migrations and client generation are up to date.'
@@ -476,6 +462,7 @@ export default function PlaylistDetails({
   return (
     <main className="music-page" id="playlist-details-page">
       <div className="music-container">
+        {interactionError && <p role="alert">{interactionError}</p>}
         {/* Navigation breadcrumb */}
         <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
           <Link className="text-music-link" href="/discover">
@@ -549,7 +536,7 @@ export default function PlaylistDetails({
               <div className="d-flex align-items-center gap-2 mt-3 flex-wrap">
                 <button
                   className={`primary-music-button ${isLiked ? 'btn-success' : ''}`}
-                  onClick={toggleLikePlaylist}
+                  disabled={busy} onClick={toggleLikePlaylist}
                   aria-label={isLiked ? 'Unlike playlist' : 'Like playlist'}
                 >
                   {isLiked ? <HeartFill /> : <Heart />} {isLiked ? 'Liked' : 'Like'} ({likes})
@@ -566,7 +553,7 @@ export default function PlaylistDetails({
                 <button
                   className="primary-music-button"
                   style={{ background: isSaved ? '#274b36' : '#eff2e6', color: isSaved ? '#fff' : '#274b36', borderColor: '#d3dcce' }}
-                  onClick={toggleSavePlaylist}
+                  disabled={busy} onClick={toggleSavePlaylist}
                   aria-label={isSaved ? 'Remove from saved' : 'Save playlist'}
                 >
                   {isSaved ? <><BookmarkCheckFill /> Saved</> : <><Bookmark /> Save</>}
