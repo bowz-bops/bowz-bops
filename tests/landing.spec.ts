@@ -4,11 +4,11 @@ const baseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
 test('landing page identifies the app and opens sign-in and registration', async ({ page }) => {
   await page.goto(baseUrl);
   await expect(page.getByRole('heading', { name: 'Bowz Bops', exact: true })).toBeVisible();
-  await page.locator('main').getByRole('link', { name: 'Sign In', exact: true }).click();
+  await page.locator('main').getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page).toHaveURL(`${baseUrl}/auth/signin`);
   await expect(page.getByRole('heading', { name: 'Sign In', exact: true })).toBeVisible();
   await page.goto(baseUrl);
-  await page.locator('main').getByRole('link', { name: 'Create Account', exact: true }).click();
+  await page.locator('main').getByRole('button', { name: 'Create Account', exact: true }).click();
   await expect(page).toHaveURL(`${baseUrl}/auth/signup`);
   await expect(page.getByRole('heading', { name: 'Create Account', exact: true })).toBeVisible();
 });
