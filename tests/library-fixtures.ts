@@ -15,7 +15,7 @@ export async function login(page: Page, email: string) {
   await page.locator('input[name="password"]').fill(password);
   await page.locator('form').getByRole('button', { name: /^sign[ -]?in$/i }).click();
   await expect(page.locator('#login-dropdown')).not.toHaveText(/^\s*sign in\s*$/i);
-  await page.goto(`${baseUrl}/my-playlists`);
+  await expect(page).toHaveURL(`${baseUrl}/my-playlists`);
   await expect(page.getByRole('status', { name: '' }).filter({ hasText: 'Loading your library' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'My Playlists', exact: false })).toBeVisible();
 }

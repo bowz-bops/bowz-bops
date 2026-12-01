@@ -56,6 +56,7 @@ test('preserves creator links, liking, and saving playlists', async ({ page, dis
   await page.locator('input[name="email"]').fill(data.email);
   await page.locator('input[name="password"]').fill('DiscoverTest123!');
   await page.locator('form').getByRole('button', { name: /^sign[ -]?in$/i }).click();
+  await expect(page).toHaveURL(`${baseUrl}/my-playlists`);
   await expect(page.locator('#login-dropdown')).not.toHaveText(/^\s*sign in\s*$/i);
   await page.goto(`${baseUrl}/discover`);
 

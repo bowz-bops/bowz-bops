@@ -22,7 +22,7 @@ export default function SignIn() {
     try {
       const result = await signIn('credentials', { email, password, redirect: false });
       if (!result?.ok || result.error) { setError('Incorrect email or password. Please try again.'); return; }
-      router.replace('/my-playlists'); router.refresh();
+      router.replace('/my-playlists');
     } catch { setError('Could not sign in. Please try again.'); }
     finally { setBusy(false); }
   };
