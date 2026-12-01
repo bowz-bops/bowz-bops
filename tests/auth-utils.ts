@@ -65,6 +65,7 @@ async function authenticateWithUI(
 
     // Scope the submit button to the form because the navbar has its own Sign In button.
     await page.locator('form').getByRole('button', { name: /^sign[ -]?in$/i }).click();
+    await expect(page).toHaveURL(`${BASE_URL}/my-playlists`);
     await expectSignedIn(page);
 
     // Save session for future tests
