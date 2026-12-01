@@ -1,5 +1,5 @@
 import { prisma } from './lib/prisma';
-import { Role, Condition } from '@prisma/client';
+import { Role, Visibility } from '@prisma/client';
 import { hash } from 'bcrypt';
 import * as config from '../config/settings.development.json';
 
@@ -18,6 +18,7 @@ async function main() {
     return { account, rawPassword };
   });
 
+  let index = 0;
   for (const { account, rawPassword } of accounts) {
     const password = await hash(rawPassword, 10);
     const role = account.role as Role || Role.USER;
@@ -31,21 +32,63 @@ async function main() {
         role,
       },
     });
-  }
-  for (const data of config.defaultData) {
-    const condition = data.condition as Condition || Condition.good;
-    console.log(`  Adding stuff: ${JSON.stringify(data)}`);
-     
-    await prisma.stuff.upsert({
-      where: { id: config.defaultData.indexOf(data) + 1 },
+
+    
+    // Note: Default profiles must be in the same order as the default accounts they are associated with because of the index variable used
+    const associatedProfile = config.defaultProfiles[index];
+    console.log(`  Creating profile: ${associatedProfile.username}`);
+    await prisma.profile.upsert({
+      where: { profileId: index + 1 },
       update: {},
       create: {
-        name: data.name,
-        quantity: data.quantity,
-        owner: data.owner,
-        condition,
+        displayName: associatedProfile.displayName,
+        username: associatedProfile.username,
+        bio: associatedProfile.bio,
+        background: associatedProfile.background,
+        profilePicture: associatedProfile.profilePicture,
+        User: {
+          connect: { email: account.email },
+        },
+      }
+    })
+    index++;
+  }
+  for (const playlist of config.defaultPlaylists) {
+    console.log(`  Creating playlist: ${playlist.name}`);
+    await prisma.playlist.upsert({
+      where: { id: playlist.id },
+      update: {},
+      create: {
+        id: playlist.id,
+        name: playlist.name,
+        category: playlist.category,
+        visibility: Visibility.public,
+        numSongs: playlist.numSongs,
+        likes: playlist.likes,
+        owner: playlist.owner,
       },
     });
+  }
+
+  let songIndex = 1;
+  for (const song of config.defaultSongs) {
+    console.log(`  Creating song: ${song.name}`);
+    await prisma.song.upsert({
+      where: { songId: songIndex },
+      update: {},
+      create: {
+        songId: songIndex,
+        playlistId: song.playlistId,
+        order: song.order,
+        name: song.name,
+        artist: song.artist,
+        year: song.year,
+        genre: song.genre,
+        link: song.link,
+        duration: song.duration,
+      },
+    });
+    songIndex++;
   }
 }
 main()
