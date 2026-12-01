@@ -31,7 +31,8 @@ test('registration creates the linked profile, then sign-out and sign-in return 
     await expect(page).toHaveURL(`${baseUrl}/auth/signout`);
     await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
     await expect(page).toHaveURL(`${baseUrl}/`);
-    expect((await page.request.get(`${baseUrl}/api/library`)).status()).toBe(401);
+    await expect(page.locator('#login-dropdown')).toHaveText(/^\s*sign in\s*$/i);
+    await expect.poll(async () => (await page.request.get(`${baseUrl}/api/library`)).status()).toBe(401);
     await page.goto(`${baseUrl}/auth/signin`);
     await page.getByLabel('Email', { exact: true }).fill(email.toUpperCase());
     await page.getByLabel('Password', { exact: true }).fill(password);
