@@ -1,5 +1,48 @@
 import { test, expect, baseUrl, login } from './library-fixtures';
 
+test('created and edited playlists reach discovery and another student can save and unsave them', async ({ page, browser, library }) => {
+  await login(page, library.email);
+  await page.getByRole('link', { name: 'Create Playlist', exact: true }).last().click();
+  await page.getByLabel('Name', { exact: true }).fill(`Campus integration ${library.username}`);
+  await page.getByLabel('Category', { exact: true }).selectOption('Commuting');
+  await page.getByLabel('Song Name', { exact: true }).fill('Campus song');
+  await page.getByLabel('Artist', { exact: true }).fill('Campus artist');
+  await page.getByLabel('Spotify track link', { exact: true }).fill('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
+  await page.getByRole('button', { name: 'Add song to list', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Campus song');
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  const mine = page.getByRole('region', { name: 'My Playlists' });
+  const card = mine.locator('article').filter({ hasText: `Campus integration ${library.username}` });
+  await card.getByRole('button', { name: 'Edit', exact: true }).click();
+  const title = `Edited campus ${library.username}`;
+  await page.getByLabel('Name', { exact: true }).fill(title);
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText(title);
+  const otherContext = await browser.newContext();
+  try {
+    const other = await otherContext.newPage();
+    await login(other, library.otherEmail);
+    await other.goto(`${baseUrl}/discover`);
+    await other.getByLabel('Search playlists across all categories', { exact: true }).fill(title);
+    const discovered = other.locator('article.playlist-card').filter({ hasText: title });
+    await expect(discovered).toHaveCount(1);
+    await discovered.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(discovered.getByRole('button', { name: 'Saved', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await other.goto(`${baseUrl}/my-playlists`);
+    const saved = other.getByRole('region', { name: 'Saved Playlists' });
+    await expect(saved.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    await other.reload();
+    await saved.getByRole('button', { name: `Remove ${title} from saved playlists`, exact: true }).click();
+    await expect(saved.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
+    await other.reload();
+    await expect(saved.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
+    await other.goto(`${baseUrl}/discover`);
+    await other.getByLabel('Search playlists across all categories', { exact: true }).fill(title);
+    await expect(other.locator('article.playlist-card').filter({ hasText: title }).getByRole('button', { name: 'Save', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  } finally { await otherContext.close(); }
+});
+
 test('library is owned by the session, searchable, sorted and linked to the selected edit ID', async ({ page, library: data }) => {
   await data.db.playlist.create({ data: { name: 'Alphabet mix', category: 'Chill', owner: data.email, numSongs: 0 } });
   await data.db.playlist.update({ where: { id: data.ownId }, data: { likes: 5 } });
