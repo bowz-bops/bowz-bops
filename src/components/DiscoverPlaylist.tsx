@@ -24,13 +24,15 @@ import {
   TwitterX,
   Youtube,
 } from 'react-bootstrap-icons';
-import { samplePlaylists, type MockupPlaylist } from './PlaylistDetails';
+import type { Playlist } from '@/lib/mockups/playlists';
 import AlbumArt from './music/AlbumArt';
 import PlaylistDialog from './music/PlaylistDialog';
 
 export interface DiscoverPlaylistProps {
   initialCategory?: string;
-  playlists?: MockupPlaylist[];
+  initialPlaylist?: string;
+  playlists?: Playlist[];
+  dbError?: boolean;
 }
 
 const categoryMetadata: Record<
@@ -74,12 +76,12 @@ const INITIAL_VISIBLE_COUNT = 3;
 
 export default function DiscoverPlaylist({
   initialCategory,
-  playlists: customPlaylists,
+  initialPlaylist,
+  playlists = [],
+  dbError = false,
 }: DiscoverPlaylistProps = {}) {
-  // Playlist library obtained directly from PlaylistDetails
-  const allPlaylists = useMemo(() => {
-    return customPlaylists && customPlaylists.length > 0 ? customPlaylists : samplePlaylists;
-  }, [customPlaylists]);
+  // Playlist library loaded from the Neon database
+  const allPlaylists = useMemo(() => playlists, [playlists]);
 
   // Distinct categories (excluding "All playlists")
   const categoriesList = useMemo(() => {
@@ -93,15 +95,17 @@ export default function DiscoverPlaylist({
   // Interactive user state
   const [query, setQuery] = useState('');
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set(['golden-hour', 'north-shore']));
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(
     new Set(initialCategory ? [initialCategory] : []),
   );
-  const [viewPlaylist, setViewPlaylist] = useState<MockupPlaylist | null>(null);
+  const [viewPlaylist, setViewPlaylist] = useState<Playlist | null>(
+    () => allPlaylists.find((p) => p.id === initialPlaylist) || null,
+  );
   const [notice, setNotice] = useState('');
 
   // Sharing state
-  const [sharePlaylist, setSharePlaylist] = useState<MockupPlaylist | null>(null);
+  const [sharePlaylist, setSharePlaylist] = useState<Playlist | null>(null);
   const [copied, setCopied] = useState(false);
   const [shareMessage, setShareMessage] = useState('');
   const [copyError, setCopyError] = useState(false);
@@ -115,7 +119,7 @@ export default function DiscoverPlaylist({
     });
   };
 
-  const toggleLike = (playlist: MockupPlaylist) => {
+  const toggleLike = (playlist: Playlist) => {
     const isCurrentlyLiked = likedIds.has(playlist.id);
     setLikedIds((prev) => {
       const next = new Set(prev);
@@ -130,7 +134,7 @@ export default function DiscoverPlaylist({
     );
   };
 
-  const toggleSave = (playlist: MockupPlaylist) => {
+  const toggleSave = (playlist: Playlist) => {
     const isCurrentlySaved = savedIds.has(playlist.id);
     setSavedIds((prev) => {
       const next = new Set(prev);
@@ -145,7 +149,7 @@ export default function DiscoverPlaylist({
     );
   };
 
-  const openShare = (playlist: MockupPlaylist) => {
+  const openShare = (playlist: Playlist) => {
     setSharePlaylist(playlist);
     setCopied(false);
     setCopyError(false);
@@ -200,7 +204,7 @@ export default function DiscoverPlaylist({
             </h1>
           </div>
           <span className="preview-badge">
-            <span /> M1 mockup · categorized by popular demand
+            <span /> Neon DB · categorized by popular demand
           </span>
         </div>
 
@@ -239,48 +243,52 @@ export default function DiscoverPlaylist({
         </section>
 
         {/* Category Quick Jump Bar */}
-        <nav className="mt-4 pt-2" aria-label="Jump to category section">
-          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-            <span className="eyebrow mb-0">JUMP TO A CATEGORY:</span>
-            <span className="muted" style={{ fontSize: '11px' }}>
-              {categoriesList.length} dedicated categories
-            </span>
-          </div>
-          <div className="category-tabs" role="group" aria-label="Quick jump categories">
-            {categoriesList.map((category) => (
-              <button
-                key={category}
-                onClick={() => scrollToCategory(category)}
-                title={`Jump to ${category} section`}
-              >
-                <span>{categoryMetadata[category]?.icon || '◎'}</span> {category}
-              </button>
-            ))}
-          </div>
-        </nav>
+        {categoriesList.length > 0 && (
+          <nav className="mt-4 pt-2" aria-label="Jump to category section">
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <span className="eyebrow mb-0">JUMP TO A CATEGORY:</span>
+              <span className="muted" style={{ fontSize: '11px' }}>
+                {categoriesList.length} dedicated categories
+              </span>
+            </div>
+            <div className="category-tabs" role="group" aria-label="Quick jump categories">
+              {categoriesList.map((category) => (
+                <button
+                  key={category}
+                  onClick={() => scrollToCategory(category)}
+                  title={`Jump to ${category} section`}
+                >
+                  <span>{categoryMetadata[category]?.icon || '◎'}</span> {category}
+                </button>
+              ))}
+            </div>
+          </nav>
+        )}
 
         {/* Search & Notice Bar matching MyPlaylists */}
-        <div className="library-toolbar mt-3">
-          <label className="library-search" style={{ maxWidth: '420px' }}>
-            <Search />
-            <input
-              aria-label="Search playlists across all categories"
-              placeholder="Search playlists, creators, or keywords…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
+        {allPlaylists.length > 0 && (
+          <div className="library-toolbar mt-3">
+            <label className="library-search" style={{ maxWidth: '420px' }}>
+              <Search />
+              <input
+                aria-label="Search playlists across all categories"
+                placeholder="Search playlists, creators, or keywords…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
 
-          {query && (
-            <button
-              className="text-music-link"
-              onClick={() => setQuery('')}
-              style={{ fontSize: '12px' }}
-            >
-              Clear search filter
-            </button>
-          )}
-        </div>
+            {query && (
+              <button
+                className="text-music-link"
+                onClick={() => setQuery('')}
+                style={{ fontSize: '12px' }}
+              >
+                Clear search filter
+              </button>
+            )}
+          </div>
+        )}
 
         {notice && (
           <div className="undo-notice mt-3 mb-2" role="status">
@@ -290,7 +298,22 @@ export default function DiscoverPlaylist({
 
         {/* Dedicated Sections for Each Category */}
         <div className="category-sections-wrapper">
-          {categoriesList.map((category) => {
+          {allPlaylists.length === 0 ? (
+            <section className="playlist-section" aria-label="No playlists available">
+              <div className="empty-library">
+                <Disc />
+                <h3>{dbError ? 'Unable to reach Neon database' : 'No public playlists yet'}</h3>
+                <p>
+                  {dbError
+                    ? 'Check your DATABASE_URL connection string in .env and ensure Prisma migrations and client generation are up to date.'
+                    : 'The Neon database is connected and ready. Seed or create public playlists to see them organized by category here.'}
+                </p>
+                <Link className="primary-music-button mt-2" href="/my-playlists">
+                  Go to My Playlists <ArrowRight />
+                </Link>
+              </div>
+            </section>
+          ) : categoriesList.map((category) => {
             const meta = categoryMetadata[category] || {
               eyebrow: 'CAMPUS ROTATION',
               subtitle: 'Curated playlists loved by students.',
@@ -489,7 +512,7 @@ export default function DiscoverPlaylist({
         </div>
 
         <p className="demo-note">
-          Bowz Bops Discover view. Categories, likes, and saved states are reactive for this preview session.
+          Bowz Bops Discover view connected to the Neon database via Prisma.
         </p>
       </div>
 
