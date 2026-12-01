@@ -39,6 +39,9 @@ async function main() {
           await db.song.create({ data: { ...data, playlistId: playlist.id } });
         }
       }
+      // Existing seed playlists also need their cached count refreshed when tracks are added.
+      const numSongs = await db.song.count({ where: { playlistId: playlist.id } });
+      await db.playlist.update({ where: { id: playlist.id }, data: { numSongs } });
     }
   }, { timeout: 60000 });
   console.log('Seed accounts, profiles, playlists and songs are ready.');
