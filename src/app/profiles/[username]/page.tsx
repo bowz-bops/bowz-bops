@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import CreatorPlaylists from '@/components/music/CreatorPlaylists';
 import { prisma } from '@/lib/prisma';
@@ -26,7 +27,7 @@ export default async function CreatorProfilePage({ params }: { params: Promise<{
         <Link className="text-music-link mb-3" href="/discover">← Back to Discover</Link>
         <header className="profile-banner">
           <div className="profile-main">
-            <div className="creator-avatar" aria-hidden="true">{profile.displayName[0]}</div>
+            <div className="creator-avatar">{profile.profilePicture ? <Image src={profile.profilePicture} alt={`${profile.displayName}’s profile photo`} unoptimized width={96} height={96} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : <span aria-label="Profile initials">{profile.displayName[0]}</span>}</div>
             <div className="profile-copy">
               <h1>{profile.displayName}</h1>
               <p className="profile-handle">@{profile.username}</p>

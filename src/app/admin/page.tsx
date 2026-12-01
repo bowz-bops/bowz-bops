@@ -20,7 +20,7 @@ const AdminPage = async () => {
         <Row>
           <Col>
             <h1>List Stuff Admin</h1>
-            <Table striped bordered hover>
+            <Table striped bordered hover responsive>
               <thead>
                 <tr>
                   <th>Name</th>
@@ -41,7 +41,7 @@ const AdminPage = async () => {
         <Row>
           <Col>
             <h1>List Users Admin</h1>
-            <Table striped bordered hover>
+            <Table striped bordered hover responsive>
               <thead>
                 <tr>
                   <th>Email</th>
