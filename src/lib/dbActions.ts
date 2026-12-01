@@ -77,6 +77,19 @@ export async function createUser(credentials: { email: string; password: string 
       password,
     },
   });
+
+  await prisma.profile.create({
+    data: {
+        displayName: displayName,
+        username: associatedProfile.username,
+        bio: associatedProfile.bio,
+        background: associatedProfile.background,
+        profilePicture: associatedProfile.profilePicture,
+        User: {
+          connect: { email: account.email },
+        },
+    }
+  })
 }
 
 /**

@@ -12,6 +12,8 @@ type SignUpForm = {
   email: string;
   password: string;
   confirmPassword: string;
+  displayName: string;
+  username: string;
   // acceptTerms: boolean;
 };
 
@@ -41,7 +43,7 @@ const SignUp = () => {
     // console.log(JSON.stringify(data, null, 2));
     await createUser(data);
     // After creating, signIn with redirect to the add page
-    await signIn('credentials', { callbackUrl: '/add', ...data });
+    await signIn('credentials', { callbackUrl: '/discover', ...data });
   };
 
   return (
@@ -62,7 +64,15 @@ const SignUp = () => {
                     />
                     <div className="invalid-feedback">{errors.email?.message}</div>
                   </Form.Group>
-
+                  <Form.Group controlId="formUsername">
+                    <Form.Label>Username</Form.Label>
+                    <Form.Text><br />Must be Unique</Form.Text>
+                    <input name="username" type="text" className="form-control" />
+                  </Form.Group>
+                  <Form.Group controlId="formDisplayName">
+                    <Form.Label>Display Name</Form.Label>
+                    <input name="displayName" type="text" className="form-control" />
+                  </Form.Group>
                   <Form.Group className="form-group">
                     <Form.Label>Password</Form.Label>
                     <input
