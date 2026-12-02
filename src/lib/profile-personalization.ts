@@ -1,7 +1,7 @@
-export const socialPlatforms = ['Instagram', 'Discord', 'Facebook', 'TikTok', 'Spotify'] as const;
+export const socialPlatforms = ['Instagram', 'Discord', 'Facebook', 'Twitter/X', 'TikTok', 'Spotify'] as const;
 export type SocialLink = { platform: typeof socialPlatforms[number]; url: string };
 export type Personalization = { major: string; hobbies: string; favoriteArtists: string; socialLinks: SocialLink[] };
-const hosts: Record<string, string[]> = { Instagram: ['instagram.com', 'www.instagram.com'], Discord: ['discord.com'], Facebook: ['facebook.com', 'www.facebook.com'], TikTok: ['tiktok.com', 'www.tiktok.com'], Spotify: ['open.spotify.com'] };
+const hosts: Record<string, string[]> = { Instagram: ['instagram.com', 'www.instagram.com'], Discord: ['discord.com'], Facebook: ['facebook.com', 'www.facebook.com'], 'Twitter/X': ['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'], TikTok: ['tiktok.com', 'www.tiktok.com'], Spotify: ['open.spotify.com'] };
 export function safeSocialLink(platform: string, value: string): string | null {
   try {
     if (value.length > 300) return null;
@@ -13,7 +13,7 @@ export function safeSocialLink(platform: string, value: string): string | null {
   } catch { return null; }
 }
 export function parseSocialLinks(value: unknown): SocialLink[] {
-  if (!Array.isArray(value) || value.length > socialPlatforms.length) throw new Error('Choose up to five supported social profile links.');
+  if (!Array.isArray(value) || value.length > socialPlatforms.length) throw new Error(`Choose up to ${socialPlatforms.length} supported social profile links.`);
   const seen = new Set<string>();
   return value.map((entry) => {
     if (!entry || typeof entry !== 'object' || typeof entry.platform !== 'string' || typeof entry.url !== 'string') throw new Error('Invalid social profile link.');
