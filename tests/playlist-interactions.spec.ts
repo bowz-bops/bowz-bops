@@ -1,8 +1,9 @@
+import { openAppPage } from './pages/app-pages';
 import { test, expect, baseUrl, login } from './library-fixtures';
 
 test('Discover saves and likes persist, update My Playlists, and unlike is idempotent', async ({ page, library }) => {
   await login(page, library.email);
-  await page.goto(`${baseUrl}/discover`);
+  await openAppPage(page, `${baseUrl}/discover`);
   const card = page.locator('article.playlist-card').filter({ has: page.getByRole('heading', { name: 'Campus shared mix', exact: true }) });
   await expect(card.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
   await card.getByRole('button', { name: 'Saved', exact: true }).click();
@@ -19,7 +20,7 @@ test('Discover saves and likes persist, update My Playlists, and unlike is idemp
   await expect(card.getByRole('button', { name: 'Like', exact: true })).toBeVisible();
   for (let i = 0; i < 2; i++) expect((await page.request.delete(`${baseUrl}/api/library/likes`, { data: { playlistId: String(library.otherId) } })).ok()).toBeTruthy();
   expect((await library.db.playlist.findUniqueOrThrow({ where: { id: library.otherId } })).likes).toBe(0);
-  await page.goto(`${baseUrl}/my-playlists`);
+  await openAppPage(page, `${baseUrl}/my-playlists`);
   await expect(page.getByRole('region', { name: 'Saved Playlists' }).getByRole('heading', { name: 'Campus shared mix' })).toBeVisible();
 });
 

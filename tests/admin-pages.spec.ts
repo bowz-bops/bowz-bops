@@ -1,3 +1,4 @@
+import { openAppPage } from './pages/app-pages';
 import { test, expect, openAccountLink } from './auth-utils';
 
 test.slow();
@@ -5,7 +6,7 @@ test('test access to admin page', async ({ getUserPage }) => {
   // Call the getUserPage fixture with admin signin info to get authenticated session for admin
   const adminPage = await getUserPage('admin@foo.com', 'changeme');
 
-  await adminPage.goto('http://localhost:3000/');
+  await openAppPage(adminPage, 'http://localhost:3000/');
   await expect(adminPage.getByRole('link', { name: /Bowz Bops/ })).toBeVisible();
 
   await openAccountLink(adminPage, 'Add Stuff');

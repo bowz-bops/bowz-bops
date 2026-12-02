@@ -1,3 +1,5 @@
+import { LibraryPage } from './pages/app-pages';
+import { openAppPage } from './pages/app-pages';
 import { test, expect, baseUrl, login } from './library-fixtures';
 
 test('created and edited playlists reach discovery and another student can save and unsave them', async ({ page, browser, library }) => {
@@ -10,7 +12,7 @@ test('created and edited playlists reach discovery and another student can save 
   await page.getByLabel('Spotify track link', { exact: true }).fill('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
   await page.getByRole('button', { name: 'Add song to list', exact: true }).click();
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Campus song');
+  await expect(new LibraryPage(page).dialog).toContainText('Campus song');
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   const mine = page.getByRole('region', { name: 'My Playlists' });
   const card = mine.locator('article').filter({ hasText: `Campus integration ${library.username}` });
@@ -18,18 +20,18 @@ test('created and edited playlists reach discovery and another student can save 
   const title = `Edited campus ${library.username}`;
   await page.getByLabel('Name', { exact: true }).fill(title);
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText(title);
+  await expect(new LibraryPage(page).dialog).toContainText(title);
   const otherContext = await browser.newContext();
   try {
     const other = await otherContext.newPage();
     await login(other, library.otherEmail);
-    await other.goto(`${baseUrl}/discover`);
+    await openAppPage(other, `${baseUrl}/discover`);
     await other.getByLabel('Search playlists across all categories', { exact: true }).fill(title);
     const discovered = other.locator('article.playlist-card').filter({ hasText: title });
     await expect(discovered).toHaveCount(1);
     await discovered.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(discovered.getByRole('button', { name: 'Saved', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await other.goto(`${baseUrl}/my-playlists`);
+    await openAppPage(other, `${baseUrl}/my-playlists`);
     const saved = other.getByRole('region', { name: 'Saved Playlists' });
     await expect(saved.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await other.reload();
@@ -37,7 +39,7 @@ test('created and edited playlists reach discovery and another student can save 
     await expect(saved.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
     await other.reload();
     await expect(saved.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
-    await other.goto(`${baseUrl}/discover`);
+    await openAppPage(other, `${baseUrl}/discover`);
     await other.getByLabel('Search playlists across all categories', { exact: true }).fill(title);
     await expect(other.locator('article.playlist-card').filter({ hasText: title }).getByRole('button', { name: 'Save', exact: true })).toHaveAttribute('aria-pressed', 'false');
   } finally { await otherContext.close(); }
@@ -70,9 +72,9 @@ test('save, unsave, undo, refresh and another account remain independent', async
   await expect(saved.getByRole('heading', { name: 'Campus shared mix' })).toHaveCount(0);
   await page.reload();
   await expect(saved.getByText('A little room for discovery')).toBeVisible();
-  await page.goto(`${baseUrl}/my-playlists?playlist=${library.otherId}`);
-  await page.getByRole('dialog').getByRole('button', { name: 'Save playlist', exact: true }).click();
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Unsave playlist' })).toBeVisible();
+  await openAppPage(page, `${baseUrl}/my-playlists?playlist=${library.otherId}`);
+  await new LibraryPage(page).dialog.getByRole('button', { name: 'Save playlist', exact: true }).click();
+  await expect(new LibraryPage(page).dialog.getByRole('button', { name: 'Unsave playlist' })).toBeVisible();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.reload();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
@@ -99,7 +101,7 @@ test('save, unsave, undo, refresh and another account remain independent', async
 test('shuffle preserves duplicate-titled tracks and database order; empty and one-song lists work', async ({ page, library }) => {
   await login(page, library.email);
   await page.getByRole('region', { name: 'My Playlists' }).getByRole('button', { name: 'View', exact: true }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = new LibraryPage(page).dialog;
   const tracks = dialog.locator('[data-track-id]');
   const original = await tracks.evaluateAll((items) => items.map((el) => el.getAttribute('data-track-id')));
   expect(original).toHaveLength(3);
@@ -112,7 +114,7 @@ test('shuffle preserves duplicate-titled tracks and database order; empty and on
   expect(await tracks.evaluateAll((items) => items.map((el) => el.getAttribute('data-track-id')))).toEqual(original);
   const persisted = await library.db.song.findMany({ where: { playlistId: library.ownId }, orderBy: [{ order: 'asc' }, { songId: 'asc' }] });
   expect(persisted.map((song) => String(song.songId))).toEqual(original);
-  await page.goto(`${baseUrl}/my-playlists?playlist=${library.otherId}`);
+  await openAppPage(page, `${baseUrl}/my-playlists?playlist=${library.otherId}`);
   await expect(dialog.getByText('This playlist has no songs yet.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Shuffle song order' })).toBeDisabled();
   await library.db.song.create({ data: { playlistId: library.otherId, name: 'Only song', artist: 'Solo', link: 'https://open.spotify.com/track/solo', duration: 30 } });

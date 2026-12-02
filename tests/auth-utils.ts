@@ -1,3 +1,4 @@
+import { SignInPage } from './pages/app-pages';
 import { test as base, expect, Page } from '@playwright/test';
 
 import fs from 'fs';
@@ -53,18 +54,7 @@ async function authenticateWithUI(
   try {
     console.log(`→ Authenticating ${email} via UI...`);
 
-    // Navigate to login page
-    await page.goto(`${BASE_URL}/auth/signin`);
-    await page.waitForLoadState('networkidle');
-
-    // Fill in credentials with retry logic
-    await fillFormWithRetry(page, [
-      { selector: 'input[name="email"]', value: email },
-      { selector: 'input[name="password"]', value: password },
-    ]);
-
-    // Scope the submit button to the form because the navbar has its own Sign In button.
-    await page.locator('form').getByRole('button', { name: /^sign[ -]?in$/i }).click();
+    await new SignInPage(page).signIn(email, password);
     await expect(page).toHaveURL(`${BASE_URL}/my-playlists`);
     await expectSignedIn(page);
 
@@ -91,36 +81,6 @@ async function expectSignedIn(page: Page): Promise<void> {
 export async function openAccountLink(page: Page, name: string): Promise<void> {
   await page.locator('#login-dropdown').click();
   await page.getByRole('link', { name, exact: true }).click();
-}
-
-/**
- * Helper to fill form fields with retry logic
- */
-async function fillFormWithRetry(
-  page: Page,
-  fields: Array<{ selector: string; value: string }>
-): Promise<void> {
-  for (const field of fields) {
-    let attempts = 0;
-    const maxAttempts = 3;
-
-    while (attempts < maxAttempts) {
-      try {
-        const element = page.locator(field.selector);
-        await element.waitFor({ state: 'visible', timeout: 2000 });
-        await element.clear();
-        await element.fill(field.value);
-        await element.evaluate((el) => el.blur()); // Trigger blur event
-        break;
-      } catch {
-        attempts++;
-        if (attempts >= maxAttempts) {
-          throw new Error(`Failed to fill field ${field.selector} after ${maxAttempts} attempts`);
-        }
-        await page.waitForTimeout(500);
-      }
-    }
-  }
 }
 
 // Create custom test with authenticated fixtures

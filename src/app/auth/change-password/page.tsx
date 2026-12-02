@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSession } from 'next-auth/react'; // v5 compatible
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -20,7 +21,7 @@ type ChangePasswordForm = {
 /** The change password page. */
 const ChangePassword = () => {
   const { data: session, status } = useSession();
-  const email = session?.user?.email || '';
+  const [error, setError] = useState('');
   const validationSchema = Yup.object().shape({
     oldpassword: Yup.string().required('Password is required'),
     password: Yup.string()
@@ -43,7 +44,9 @@ const ChangePassword = () => {
 
   const onSubmit = async (data: ChangePasswordForm) => {
     // console.log(JSON.stringify(data, null, 2));
-    await changePassword({ email, ...data });
+    setError('');
+    const result = await changePassword(data);
+    if (!result.success) { setError(result.error || 'Could not change password.'); return; }
     await swal('Password Changed', 'Your password has been changed', 'success', { timer: 2000 });
     reset();
   };
@@ -52,19 +55,23 @@ const ChangePassword = () => {
     return <LoadingSpinner />;
   }
 
+  if (!session) return <main><Container className="py-5"><h1>Change Password</h1><a href="/auth/signin">Sign in to change your password</a></Container></main>;
+
   return (
     <main className='include-landing-background landing-text-style'>
       <Container>
         <Row className="justify-content-center">
-          <Col xs={5}>
+          <Col xs={12} md={7} lg={5}>
             <h1 className="text-center">Change Password</h1>
             <Card>
               <Card.Body>
                 <Form onSubmit={handleSubmit(onSubmit)}>
+                  {error && <div role="alert" className="alert alert-danger">{error}</div>}
                   <Form.Group className="form-group">
-                    <Form.Label>Old Passord</Form.Label>
+                    <Form.Label htmlFor="oldpassword">Old Password</Form.Label>
                     <input
                       type="password"
+                      id="oldpassword"
                       {...register('oldpassword')}
                       className={`form-control ${errors.oldpassword ? 'is-invalid' : ''}`}
                     />
@@ -72,18 +79,20 @@ const ChangePassword = () => {
                   </Form.Group>
 
                   <Form.Group className="form-group">
-                    <Form.Label>New Password</Form.Label>
+                    <Form.Label htmlFor="password">New Password</Form.Label>
                     <input
                       type="password"
+                      id="password"
                       {...register('password')}
                       className={`form-control ${errors.password ? 'is-invalid' : ''}`}
                     />
                     <div className="invalid-feedback">{errors.password?.message}</div>
                   </Form.Group>
                   <Form.Group className="form-group">
-                    <Form.Label>Confirm Password</Form.Label>
+                    <Form.Label htmlFor="confirmPassword">Confirm Password</Form.Label>
                     <input
                       type="password"
+                      id="confirmPassword"
                       {...register('confirmPassword')}
                       className={`form-control ${errors.confirmPassword ? 'is-invalid' : ''}`}
                     />

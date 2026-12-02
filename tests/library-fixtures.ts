@@ -1,3 +1,4 @@
+import { SignInPage } from './pages/app-pages';
 import { test as base, expect, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -10,10 +11,7 @@ const localDatabase = (() => { try { const u = new URL(databaseUrl); return ['lo
 export const baseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
 const password = 'LibraryTest123!';
 export async function login(page: Page, email: string) {
-  await page.goto(`${baseUrl}/auth/signin`);
-  await page.locator('input[name="email"]').fill(email);
-  await page.locator('input[name="password"]').fill(password);
-  await page.locator('form').getByRole('button', { name: /^sign[ -]?in$/i }).click();
+  await new SignInPage(page).signIn(email, password);
   await expect(page.locator('#login-dropdown')).not.toHaveText(/^\s*sign in\s*$/i);
   await expect(page).toHaveURL(`${baseUrl}/my-playlists`);
   await expect(page.getByRole('status', { name: '' }).filter({ hasText: 'Loading your library' })).toHaveCount(0);
