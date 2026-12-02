@@ -2,6 +2,8 @@
 
 import Image from 'next/image';
 import { Button, Form } from 'react-bootstrap';
+import { profileCoverStyle } from '@/lib/profile-cover';
+import './playlist-profile.css';
 
 type Props = { kind: 'photo' | 'cover'; value: string; busy: boolean; onChange: (value: string) => void; onBusy: (busy: boolean) => void; onError: (error: string) => void };
 export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy, onError }: Props) {
@@ -9,8 +11,12 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
   const label = cover ? 'Profile cover' : 'Profile picture';
   return <Form.Group className="mb-3" controlId={`profile-${kind}`}>
     <Form.Label>{label}</Form.Label>
-    <p className="muted">Your {cover ? 'cover' : 'picture'} is public. Choose JPEG, PNG or WebP, up to 10 MB and 16 megapixels. {cover ? 'The whole photo fits in the banner, with space around it when needed.' : 'It will be cropped to a square.'}</p>
-    {value && <Image src={value} alt={`${label} preview`} unoptimized width={cover ? 600 : 96} height={cover ? 200 : 96} style={{ objectFit: cover ? 'contain' : 'cover', borderRadius: cover ? 8 : '50%', display: 'block', marginBottom: 12, maxWidth: '100%', height: cover ? 'auto' : 96, aspectRatio: cover ? '3 / 1' : undefined }} />}
+    <p className="muted">Your {cover ? 'cover' : 'picture'} is public. Choose JPEG, PNG or WebP, up to 10 MB and 16 megapixels. {cover ? 'The whole photo fits in the banner, with a blurred background filling any extra space.' : 'It will be cropped to a square.'}</p>
+    {value && (cover ? (
+      <div className="profile-cover-preview" role="img" aria-label={`${label} preview`} style={profileCoverStyle(value)} />
+    ) : (
+      <Image src={value} alt={`${label} preview`} unoptimized width={96} height={96} style={{ objectFit: 'cover', borderRadius: '50%', display: 'block', marginBottom: 12, maxWidth: '100%' }} />
+    ))}
     <Form.Control type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
       if (!file) return;
