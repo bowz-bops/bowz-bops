@@ -79,7 +79,7 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
             if (overflow > 1) changePosition(Math.min(100, Math.max(0, drag.current.position - delta / overflow * 100)));
           }}
           onLostPointerCapture={() => { drag.current = null; }} />
-        <Form.Select className="mb-2" aria-label="Cover layout" value={fit} disabled={busy}
+        <Form.Select id="profile-cover-layout" className="mb-2" aria-label="Cover layout" value={fit} disabled={busy}
           onChange={(event) => changeFit(event.target.value === 'fill' ? 'fill' : 'whole')}>
           <option value="whole">Fit whole photo</option>
           <option value="fill">Fill banner</option>
