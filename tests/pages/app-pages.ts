@@ -96,7 +96,7 @@ export class ProfileEditor extends ProfilePage {
   }
   async upload(kind: 'cover' | 'picture', buffer: Buffer, mimeType = 'image/png', name = 'profile.png') {
     await this.field(kind === 'cover' ? 'Profile cover' : 'Profile picture').setInputFiles({ buffer, mimeType, name });
-    if (['image/png', 'image/jpeg', 'image/webp'].includes(mimeType)) await expect(this.editor.getByAltText(kind === 'cover' ? 'Profile cover preview' : 'Profile picture preview')).toBeVisible();
+    if (['image/png', 'image/jpeg', 'image/webp'].includes(mimeType)) await expect(this.editor.getByRole('img', { name: kind === 'cover' ? 'Profile cover preview' : 'Profile picture preview' })).toBeVisible();
   }
   async addSong(title: string, artist: string, link: string, explanation: string) {
     await this.editor.getByRole('button', { name: 'Add a meaningful song', exact: true }).click();
