@@ -6,9 +6,9 @@ import { Prisma } from '@prisma/client';
 export async function PUT(request: Request) {
   const session = await auth();
   if (!session?.user?.email) return Response.json({ error: 'Please sign in.' }, { status: 401 });
-  if (Number(request.headers.get('content-length')) > 1_500_000) return Response.json({ error: 'Profile update is too large.' }, { status: 413 });
+  if (Number(request.headers.get('content-length')) > 3_000_000) return Response.json({ error: 'Profile update is too large.' }, { status: 413 });
   let fields;
-  try { fields = await request.json(); } catch { return Response.json({ error: 'Invalid profile.' }, { status: 400 }); }
+  try { const raw = await request.text(); if (Buffer.byteLength(raw) > 3_000_000) return Response.json({ error: 'Profile update is too large.' }, { status: 413 }); fields = JSON.parse(raw); } catch { return Response.json({ error: 'Invalid profile.' }, { status: 400 }); }
   const name = typeof fields?.name === 'string' ? fields.name.trim() : '';
   const username = typeof fields?.username === 'string' ? fields.username.trim() : '';
   const bio = typeof fields?.bio === 'string' ? fields.bio.trim() : '';
@@ -22,11 +22,17 @@ export async function PUT(request: Request) {
     try { photo = await normalizeProfilePhoto(fields.photo); }
     catch (error) { return Response.json({ error: error instanceof Error ? error.message : 'Invalid picture.' }, { status: 400 }); }
   }
+  let background: string | null | undefined;
+  if (Object.prototype.hasOwnProperty.call(fields, 'background') && fields.background !== (user.Profile?.background || '')) {
+    try { background = await normalizeProfilePhoto(fields.background, 'cover'); }
+    catch (error) { return Response.json({ error: error instanceof Error ? error.message : 'Invalid cover.' }, { status: 400 }); }
+  }
+  const coverUpdate = background === undefined ? {} : { background };
   const photoUpdate = photo === undefined ? {} : { profilePicture: photo };
   try {
     // The account comes only from the session; submitted IDs and owners are ignored.
-    await prisma.profile.upsert({ where: { profileId: user.id }, create: { profileId: user.id, displayName: name, username, bio: bio || null, ...photoUpdate }, update: { displayName: name, username, bio: bio || null, ...photoUpdate } });
-    return Response.json({ name, username, bio, photo: photo === undefined ? (user.Profile?.profilePicture || '') : (photo || '') });
+    await prisma.profile.upsert({ where: { profileId: user.id }, create: { profileId: user.id, displayName: name, username, bio: bio || null, ...photoUpdate, ...coverUpdate }, update: { displayName: name, username, bio: bio || null, ...photoUpdate, ...coverUpdate } });
+    return Response.json({ name, username, bio, background: background === undefined ? (user.Profile?.background || '') : (background || ''), photo: photo === undefined ? (user.Profile?.profilePicture || '') : (photo || '') });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return Response.json({ error: 'That username is already taken. Please choose another.' }, { status: 409 });
     console.error('Profile update failed', error);
