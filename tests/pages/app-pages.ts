@@ -85,4 +85,26 @@ export class LibraryPage extends AppPage {
 }
 export class PublicProfilePage extends AppPage {
   constructor(page: Page, username: string) { super(page, `/profiles/${encodeURIComponent(username)}`); }
+  get banner() { return this.page.locator('header.profile-banner'); }
+}
+
+/** All profile UI actions used by the M3 acceptance scenarios. */
+export class ProfileEditor extends ProfilePage {
+  field(name: string) { return this.editor.getByLabel(name, { exact: true }); }
+  async fillDetails(fields: Record<string, string>) {
+    for (const [name, value] of Object.entries(fields)) await this.field(name).fill(value);
+  }
+  async upload(kind: 'cover' | 'picture', buffer: Buffer, mimeType = 'image/png', name = 'profile.png') {
+    await this.field(kind === 'cover' ? 'Profile cover' : 'Profile picture').setInputFiles({ buffer, mimeType, name });
+    if (['image/png', 'image/jpeg', 'image/webp'].includes(mimeType)) await expect(this.editor.getByAltText(kind === 'cover' ? 'Profile cover preview' : 'Profile picture preview')).toBeVisible();
+  }
+  async addSong(title: string, artist: string, link: string, explanation: string) {
+    await this.editor.getByRole('button', { name: 'Add a meaningful song', exact: true }).click();
+    const count = await this.editor.getByRole('group', { name: /^Life song \d$/ }).count();
+    await this.fillDetails({ [`Song title ${count}`]: title, [`Artist ${count}`]: artist, [`Spotify track link ${count}`]: link, [`Why this song ${count}`]: explanation });
+  }
+  async removeCover() { await this.editor.getByRole('button', { name: 'Remove cover', exact: true }).click(); }
+  async removeSong(index: number) { await this.editor.getByRole('button', { name: `Remove life song ${index}`, exact: true }).click(); }
+  async moveSongUp(index: number) { await this.editor.getByRole('button', { name: `Move life song ${index} up`, exact: true }).click(); }
+  async saveAndClose() { await this.save(); await expect(this.editor).toHaveCount(0); }
 }
