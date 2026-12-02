@@ -45,15 +45,6 @@ export class ProfilePage extends AppPage {
   async save() { await this.editor.getByRole('button', { name: 'Save Changes' }).click(); }
 }
 
-export class StuffFormPage extends AppPage {
-  async fill(name: string, quantity: number, condition: string) {
-    await this.page.locator('input[name="name"]').fill(name);
-    await this.page.locator('input[name="quantity"]').fill(String(quantity));
-    await this.page.locator('select[name="condition"]').selectOption(condition);
-  }
-  async submit() { await this.page.getByRole('button', { name: 'Submit', exact: true }).click(); }
-}
-
 export class ChangePasswordPage extends AppPage {
   constructor(page: Page) { super(page, '/auth/change-password'); }
   async change(oldPassword: string, password: string) {
