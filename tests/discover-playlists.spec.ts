@@ -1,7 +1,9 @@
+import { DiscoverPage } from './pages/app-pages';
+import { openAppPage } from './pages/app-pages';
 import { test, expect, baseUrl } from './discover-fixtures';
 
 test('navbar Discover link redirects to /discover and renders the Discover page', async ({ page }) => {
-  await page.goto(baseUrl);
+  await openAppPage(page, baseUrl);
   const discoverNavLink = page.locator('.music-navbar').getByRole('link', { name: 'Discover', exact: true });
   await expect(discoverNavLink).toBeVisible();
   await discoverNavLink.click();
@@ -15,14 +17,14 @@ test('displays dedicated category sections ranked by popularity, excludes privat
   page,
   discoverData: data,
 }) => {
-  await page.goto(`${baseUrl}/discover`);
+  await openAppPage(page, `${baseUrl}/discover`);
 
   // Private playlists must never appear on Discover.
   await expect(page.getByText(data.privatePlaylistTitle, { exact: true })).toHaveCount(0);
   await expect(page.locator(`#category-${data.privateCategory.toLowerCase()}`)).toHaveCount(0);
 
   // Quick jump bar includes the public categories.
-  const jumpNav = page.getByRole('navigation', { name: 'Jump to category section' });
+  const jumpNav = new DiscoverPage(page).categories;
   await expect(jumpNav.getByRole('button', { name: new RegExp(data.primaryCategory) })).toBeVisible();
   await expect(jumpNav.getByRole('button', { name: new RegExp(data.secondaryCategory) })).toBeVisible();
 
@@ -52,13 +54,13 @@ test('displays dedicated category sections ranked by popularity, excludes privat
 });
 
 test('preserves creator links, liking, and saving playlists', async ({ page, discoverData: data }) => {
-  await page.goto(`${baseUrl}/auth/signin`);
+  await openAppPage(page, `${baseUrl}/auth/signin`);
   await page.locator('input[name="email"]').fill(data.email);
   await page.locator('input[name="password"]').fill('DiscoverTest123!');
   await page.locator('form').getByRole('button', { name: /^sign[ -]?in$/i }).click();
   await expect(page).toHaveURL(`${baseUrl}/my-playlists`);
   await expect(page.locator('#login-dropdown')).not.toHaveText(/^\s*sign in\s*$/i);
-  await page.goto(`${baseUrl}/discover`);
+  await openAppPage(page, `${baseUrl}/discover`);
 
   const primarySection = page.locator(`#category-${data.primaryCategory.toLowerCase()}`);
   const topCard = primarySection.locator('article.playlist-card').first();
@@ -89,9 +91,9 @@ test('preserves creator links, liking, and saving playlists', async ({ page, dis
 });
 
 test('supports searching across categories and clearing the search filter', async ({ page, discoverData: data }) => {
-  await page.goto(`${baseUrl}/discover`);
+  await openAppPage(page, `${baseUrl}/discover`);
 
-  const searchInput = page.getByLabel('Search playlists across all categories');
+  const searchInput = new DiscoverPage(page).search;
   const primarySection = page.locator(`#category-${data.primaryCategory.toLowerCase()}`);
   const secondarySection = page.locator(`#category-${data.secondaryCategory.toLowerCase()}`);
 
@@ -111,7 +113,7 @@ test('opens PlaylistDialog with track list, links to PlaylistDetails, and opens 
   page,
   discoverData: data,
 }) => {
-  await page.goto(`${baseUrl}/discover`);
+  await openAppPage(page, `${baseUrl}/discover`);
 
   const primarySection = page.locator(`#category-${data.primaryCategory.toLowerCase()}`);
   const topCard = primarySection.locator('article.playlist-card').first();

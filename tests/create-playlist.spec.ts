@@ -1,10 +1,12 @@
+import { PlaylistFormPage } from './pages/app-pages';
+import { openAppPage } from './pages/app-pages';
 import { test, expect, baseUrl, login } from './library-fixtures';
 
 const spotify = 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC';
 test('Create validates Spotify links, saves ordered tracks and exposes the selected playlist in My Playlists', async ({ page, library }) => {
   await login(page, library.email);
-  await page.goto(`${baseUrl}/create-playlist`);
-  await page.getByLabel('Name', { exact: true }).fill('Created campus mix');
+  await openAppPage(page, `${baseUrl}/create-playlist`);
+  await new PlaylistFormPage(page, '').name.fill('Created campus mix');
   await page.getByLabel('Category', { exact: true }).selectOption('Commuting');
   await page.getByLabel('Song Name', { exact: true }).fill('First track');
   await page.getByLabel('Artist', { exact: true }).fill('First artist');
@@ -20,12 +22,12 @@ test('Create validates Spotify links, saves ordered tracks and exposes the selec
     await page.getByLabel('Spotify track link', { exact: true }).fill(spotify);
     await page.getByRole('button', { name: 'Add song to list', exact: true }).click();
   }
-  const tracks = page.getByRole('list', { name: 'Playlist tracks', exact: true }).getByRole('listitem');
+  const tracks = new PlaylistFormPage(page, '').tracks;
   await page.getByRole('button', { name: 'Move up track 3', exact: true }).click();
   await expect(tracks.getByRole('heading')).toHaveText(['1. First track', '2. Third track', '3. Second track']);
   await tracks.first().dragTo(tracks.last());
   await expect(tracks.getByRole('heading')).toHaveText(['1. Third track', '2. Second track', '3. First track']);
-  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await new PlaylistFormPage(page, '').finish();
   await expect(page).toHaveURL(/\/my-playlists\?playlist=\d+$/);
   const saved = await library.db.playlist.findFirstOrThrow({ where: { name: 'Created campus mix', owner: library.email }, include: { songs: { orderBy: { order: 'asc' } } } });
   expect(saved.numSongs).toBe(3);
@@ -33,7 +35,7 @@ test('Create validates Spotify links, saves ordered tracks and exposes the selec
   expect(saved.songs.map((s) => s.duration)).toEqual([null, null, 185]);
   expect(saved.songs.every((s) => s.year === null && s.genre === null)).toBe(true);
   await expect(page.getByRole('dialog')).toContainText('Created campus mix');
-  await page.goto(`${baseUrl}/playlist-details?playlist=${saved.id}`);
+  await openAppPage(page, `${baseUrl}/playlist-details?playlist=${saved.id}`);
   await expect(page.locator('.chart-table tbody tr .table-playlist strong')).toHaveText(['Third track', 'Second track', 'First track']);
 });
 
@@ -52,13 +54,13 @@ test('playlist APIs reject unauthenticated, malformed and invalid writes and der
   const { playlistId } = await response.json();
   const record = await library.db.playlist.findUniqueOrThrow({ where: { id: playlistId } });
   expect(record.owner).toBe(library.email); expect(record.likes).toBe(0);
-  await page.goto(`${baseUrl}/playlist-details?playlist=${playlistId}`);
+  await openAppPage(page, `${baseUrl}/playlist-details?playlist=${playlistId}`);
   await expect(page.getByRole('heading', { name: 'API mix', exact: true })).toBeVisible();
   // A separate browser context cannot inherit a refreshed auth cookie from the owner page.
   const guest = await browser.newContext();
   try {
     const guestPage = await guest.newPage();
-    await guestPage.goto(`${baseUrl}/playlist-details?playlist=${playlistId}`);
+    await openAppPage(guestPage, `${baseUrl}/playlist-details?playlist=${playlistId}`);
     await expect(guestPage.getByRole('heading', { name: 'Playlist unavailable', exact: true })).toBeVisible();
   } finally { await guest.close(); }
 });

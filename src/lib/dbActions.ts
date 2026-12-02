@@ -4,7 +4,8 @@ import { Condition, Prisma } from '@prisma/client';
 import { RegistrationSchema } from './validationSchemas';
 import { ValidationError } from 'yup';
 import { Stuff } from '@prisma/client';
-import { hash } from 'bcrypt';
+import { hash, compare } from 'bcrypt';
+import { auth } from './auth';
 import { redirect } from 'next/navigation';
 import { prisma } from './prisma';
 
@@ -102,13 +103,12 @@ export async function createUser(credentials: unknown): Promise<{ success: true 
  * Changes the password of an existing user in the database.
  * @param credentials, an object with the following properties: email, password.
  */
-export async function changePassword(credentials: { email: string; password: string }) {
-  // console.log(`changePassword data: ${JSON.stringify(credentials, null, 2)}`);
-  const password = await hash(credentials.password, 10);
-  await prisma.user.update({
-    where: { email: credentials.email },
-    data: {
-      password,
-    },
-  });
+export async function changePassword(credentials: { oldpassword: string; password: string }): Promise<{ success: boolean; error?: string }> {
+  const session = await auth();
+  if (!session?.user?.email) return { success: false, error: 'Please sign in first.' };
+  if (typeof credentials.password !== 'string' || credentials.password.length < 6 || credentials.password.length > 40) return { success: false, error: 'Password must be between 6 and 40 characters.' };
+  const user = await prisma.user.findUnique({ where: { email: session.user.email } });
+  if (!user || typeof credentials.oldpassword !== 'string' || !await compare(credentials.oldpassword, user.password)) return { success: false, error: 'Your current password is incorrect.' };
+  await prisma.user.update({ where: { id: user.id }, data: { password: await hash(credentials.password, 10) } });
+  return { success: true };
 }

@@ -1,12 +1,13 @@
+import { openAppPage } from './pages/app-pages';
 import { test, expect, baseUrl, login } from './library-fixtures';
 
 test('Details respects missing/private IDs and persists public playlist interactions', async ({ page, library }) => {
   await login(page, library.email);
-  await page.goto(`${baseUrl}/playlist-details?playlist=${library.privateId}`);
+  await openAppPage(page, `${baseUrl}/playlist-details?playlist=${library.privateId}`);
   await expect(page.getByRole('heading', { name: 'Playlist unavailable', exact: true })).toBeVisible();
-  await page.goto(`${baseUrl}/playlist-details?playlist=invalid`);
+  await openAppPage(page, `${baseUrl}/playlist-details?playlist=invalid`);
   await expect(page.getByRole('heading', { name: 'Playlist unavailable', exact: true })).toBeVisible();
-  await page.goto(`${baseUrl}/playlist-details?playlist=${library.otherId}`);
+  await openAppPage(page, `${baseUrl}/playlist-details?playlist=${library.otherId}`);
   await expect(page.getByRole('heading', { name: 'Campus shared mix', exact: true })).toBeVisible();
   const like = page.getByRole('button', { name: 'Like playlist', exact: true });
   await like.click();
@@ -27,7 +28,7 @@ test('Details loads ordered songs, optional fields, safe Spotify links, search a
   } });
   // Do not contact Spotify during app tests; assert the embed's supported URL.
   await page.route('https://open.spotify.com/**', (route) => route.abort());
-  await page.goto(`${baseUrl}/playlist-details?playlist=${library.ownId}`);
+  await openAppPage(page, `${baseUrl}/playlist-details?playlist=${library.ownId}`);
   const rows = page.locator('.chart-table tbody tr');
   await expect(rows.locator('.table-playlist strong')).toHaveText(['Same title', 'Same title', 'Last song']);
   await expect(rows.locator('.table-playlist span span')).toHaveText(['Two', 'One', 'Three']);
@@ -55,7 +56,7 @@ test('Details loads ordered songs, optional fields, safe Spotify links, search a
 
 test('Discover and Details creator links open current public database profiles and exclude private playlists', async ({ page, library }) => {
   await library.db.profile.update({ where: { profileId: library.otherUserId }, data: { bio: 'Music for the ride to campus.' } });
-  await page.goto(`${baseUrl}/discover`);
+  await openAppPage(page, `${baseUrl}/discover`);
   await page.getByLabel('Search playlists across all categories').fill('Campus shared mix');
   const card = page.locator('article.playlist-card').filter({ has: page.getByRole('heading', { name: 'Campus shared mix', exact: true }) });
   await card.getByRole('link', { name: 'Other curator', exact: true }).click();
@@ -64,10 +65,10 @@ test('Discover and Details creator links open current public database profiles a
   await expect(page.getByText('Music for the ride to campus.', { exact: true })).toBeVisible();
   await expect(page.locator('article.playlist-card')).toHaveCount(1);
   await expect(page.getByText('Hidden mix', { exact: true })).toHaveCount(0);
-  await page.goto(`${baseUrl}/playlist-details?playlist=${library.otherId}`);
+  await openAppPage(page, `${baseUrl}/playlist-details?playlist=${library.otherId}`);
   await expect(page.getByRole('heading', { name: 'No songs in this playlist yet', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Other curator', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Other curator', exact: true })).toBeVisible();
-  await page.goto(`${baseUrl}/profiles/missing-${library.username}`);
+  await openAppPage(page, `${baseUrl}/profiles/missing-${library.username}`);
   await expect(page.getByRole('heading', { name: 'Page not found', exact: true })).toBeVisible();
 });
