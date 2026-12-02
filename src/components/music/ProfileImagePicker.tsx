@@ -9,8 +9,8 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
   const label = cover ? 'Profile cover' : 'Profile picture';
   return <Form.Group className="mb-3" controlId={`profile-${kind}`}>
     <Form.Label>{label}</Form.Label>
-    <p className="muted">Your {cover ? 'cover' : 'picture'} is public. Choose JPEG, PNG or WebP, up to 10 MB and 16 megapixels. {cover ? 'Preview uses a centered 3:1 banner crop; phones may crop the sides.' : 'It will be cropped to a square.'}</p>
-    {value && <Image src={value} alt={`${label} preview`} unoptimized width={cover ? 600 : 96} height={cover ? 200 : 96} style={{ objectFit: 'cover', borderRadius: cover ? 8 : '50%', display: 'block', marginBottom: 12, maxWidth: '100%', height: cover ? 'auto' : 96 }} />}
+    <p className="muted">Your {cover ? 'cover' : 'picture'} is public. Choose JPEG, PNG or WebP, up to 10 MB and 16 megapixels. {cover ? 'The whole photo fits in the banner, with space around it when needed.' : 'It will be cropped to a square.'}</p>
+    {value && <Image src={value} alt={`${label} preview`} unoptimized width={cover ? 600 : 96} height={cover ? 200 : 96} style={{ objectFit: cover ? 'contain' : 'cover', borderRadius: cover ? 8 : '50%', display: 'block', marginBottom: 12, maxWidth: '100%', height: cover ? 'auto' : 96, aspectRatio: cover ? '3 / 1' : undefined }} />}
     <Form.Control type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -24,9 +24,12 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
       image.onload = () => {
         try {
           if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 16_000_000) throw new Error('Choose a picture under 16 megapixels.');
-          const width = cover ? 1200 : 512; const height = cover ? 400 : 512;
-          const ratio = width / height;
-          const sw = Math.min(image.naturalWidth, image.naturalHeight * ratio); const sh = sw / ratio;
+          const scale = Math.min(1, 1200 / image.naturalWidth, 400 / image.naturalHeight);
+          const width = cover ? Math.max(1, Math.round(image.naturalWidth * scale)) : 512;
+          const height = cover ? Math.max(1, Math.round(image.naturalHeight * scale)) : 512;
+          const squareSide = Math.min(image.naturalWidth, image.naturalHeight);
+          const sw = cover ? image.naturalWidth : squareSide;
+          const sh = cover ? image.naturalHeight : squareSide;
           const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
           const context = canvas.getContext('2d');
           if (!context) throw new Error('Could not prepare this picture.');
