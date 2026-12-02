@@ -15,9 +15,9 @@ test('cover saves, reloads, replaces and removes independently of picture and ot
   expect(firstCover).toMatch(/^data:image\/webp;base64,/);
   const metadata = await sharp(Buffer.from(firstCover!.split(',')[1], 'base64')).metadata();
   expect([metadata.width, metadata.height]).toEqual([1200, 400]);
-  await page.reload(); await expect(page.getByRole('region', { name: 'Your profile' })).toHaveCSS('background-image', /data:image\/webp/);
+  await page.reload(); await expect(page.getByRole('region', { name: 'Your profile' })).toHaveCSS('--profile-cover-image', /data:image\/webp/);
   await new PublicProfilePage(page, library.username).open();
-  await expect(new PublicProfilePage(page, library.username).banner).toHaveCSS('background-image', /data:image\/webp/);
+  await expect(new PublicProfilePage(page, library.username).banner).toHaveCSS('--profile-cover-image', /data:image\/webp/);
   await editor.open(); await editor.edit();
   await editor.upload('cover', photo); await editor.saveAndClose();
   saved = await library.db.profile.findUniqueOrThrow({ where: { profileId: library.userId } });
