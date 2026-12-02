@@ -289,7 +289,7 @@
   inset: 0;
   z-index: -1;
   background-image: var(--profile-cover-image);
-  background-size: contain;
+  background-size: var(--profile-cover-size, contain);
 }
 
 .profile-banner[style*="--profile-cover-image"] {
@@ -298,7 +298,7 @@
 
 .profile-banner[style*="--profile-cover-image"]::after {
   background-image: linear-gradient(180deg, #122a2133, #122a211a 35%, #122a21c2), var(--profile-cover-image);
-  background-size: cover, contain;
+  background-size: cover, var(--profile-cover-size, contain);
 }
 
 .profile-banner[style*="--profile-cover-image"] .banner-record {
