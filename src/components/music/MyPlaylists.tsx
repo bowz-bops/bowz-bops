@@ -9,6 +9,7 @@ import { ArrowRight, Bookmark, Check2, Disc, Facebook, Headphones, Instagram, Pe
 import type { Library, LibraryPlaylist as Playlist, LibraryProfile } from '@/lib/library-types';
 import PlaylistCard from './PlaylistCard';
 import LibraryDialog from './LibraryDialog';
+import ProfileLifeSongs from './ProfileLifeSongs';
 import ProfileDetails from './ProfileDetails';
 import { personalizationValues, socialPlatforms } from '@/lib/profile-personalization';
 import ProfileImagePicker from './ProfileImagePicker';
@@ -23,7 +24,7 @@ const copyPlatforms = [
 export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: string }) {
   const router = useRouter();
   const [photoLoading, setPhotoLoading] = useState(false);
-  const [profile, setProfile] = useState<LibraryProfile>({ name: '', username: '', bio: '', photo: '', background: '', ...personalizationValues(null) });
+  const [profile, setProfile] = useState<LibraryProfile>({ name: '', username: '', bio: '', photo: '', background: '', ...personalizationValues(null), lifeSongs: [] });
   const [mine, setMine] = useState<Playlist[]>([]);
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
@@ -106,6 +107,7 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
           <div className="banner-record" aria-hidden="true"><span /></div>
         </section>
         <ProfileDetails profile={profile} />
+        <ProfileLifeSongs songs={profile.lifeSongs} />
         <section className="playlist-section" aria-labelledby="mine-heading">
           <div className="section-heading"><div><p className="eyebrow">CURATED BY YOU</p><h2 id="mine-heading">My Playlists <span className="count-badge">{mine.length}</span></h2><p>Your moods, your moments, your soundtrack.</p></div><Link className="primary-music-button" href="/create-playlist"><Plus size={21} /> Create Playlist</Link></div>
           <div className="library-toolbar"><label className="library-search"><Search /><input aria-label="Search your playlists" placeholder="Find a playlist in your collection…" value={query} onChange={(e) => setQuery(e.target.value)} /></label><label className="sort-control">Sort by <select aria-label="Sort your playlists" value={sort} onChange={(e) => setSort(e.target.value)}><option value="recent">Recently added</option><option value="likes">Most liked</option><option value="name">Playlist name</option></select></label></div>
@@ -166,6 +168,18 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
               <p className="muted">These details appear on your public profile. Leave anything blank.</p>
               {([['major', 'Major', 80], ['hobbies', 'Hobbies', 200], ['favoriteArtists', 'Favorite artists / bands', 200]] as const).map(([key, label, limit]) => <Form.Group key={key} className="mb-3" controlId={`profile-${key}`}><Form.Label>{label}</Form.Label><Form.Control maxLength={limit} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} /></Form.Group>)}
               {socialPlatforms.map((platform) => <Form.Group key={platform} className="mb-3" controlId={`social-${platform}`}><Form.Label>{platform} profile URL</Form.Label><Form.Control type="url" maxLength={300} placeholder={platform === 'Discord' ? 'https://discord.com/users/your-user-ID' : 'https://…'} value={draft.socialLinks.find((link) => link.platform === platform)?.url || ''} onChange={(e) => setDraft({ ...draft, socialLinks: [...draft.socialLinks.filter((link) => link.platform !== platform), ...(e.target.value ? [{ platform, url: e.target.value }] : [])] })} /></Form.Group>)}
+            </fieldset>
+            <fieldset className="profile-optional-fields"><legend>My life in 3 songs (optional)</legend>
+              <p className="muted">Pick up to three meaningful songs and explain why. These stories are public; links open Spotify without starting playback here.</p>
+              {draft.lifeSongs.map((song, index) => <fieldset key={index} className="life-song-editor"><legend>Life song {index + 1}</legend>
+                {([['title', 'Song title', 100], ['artist', 'Artist', 100], ['link', 'Spotify track link', 500], ['explanation', 'Why this song', 240]] as const).map(([key, label, max]) => <Form.Group key={key} className="mb-3" controlId={`life-song-${index}-${key}`}><Form.Label>{label} {index + 1}</Form.Label><Form.Control required as={key === 'explanation' ? 'textarea' : 'input'} maxLength={max} value={song[key]} onChange={(e) => setDraft({ ...draft, lifeSongs: draft.lifeSongs.map((entry, i) => i === index ? { ...entry, [key]: e.target.value } : entry) })} /></Form.Group>)}
+                <div className="d-flex flex-wrap gap-2">
+                  <Button variant="outline-secondary" disabled={index === 0} onClick={() => { const songs = [...draft.lifeSongs]; [songs[index - 1], songs[index]] = [songs[index], songs[index - 1]]; setDraft({ ...draft, lifeSongs: songs }); }}>Move life song {index + 1} up</Button>
+                  <Button variant="outline-secondary" disabled={index === draft.lifeSongs.length - 1} onClick={() => { const songs = [...draft.lifeSongs]; [songs[index + 1], songs[index]] = [songs[index], songs[index + 1]]; setDraft({ ...draft, lifeSongs: songs }); }}>Move life song {index + 1} down</Button>
+                  <Button variant="outline-danger" onClick={() => setDraft({ ...draft, lifeSongs: draft.lifeSongs.filter((_, i) => i !== index) })}>Remove life song {index + 1}</Button>
+                </div>
+              </fieldset>)}
+              <Button variant="outline-secondary" disabled={draft.lifeSongs.length >= 3} onClick={() => setDraft({ ...draft, lifeSongs: [...draft.lifeSongs, { title: '', artist: '', link: '', explanation: '' }] })}>Add a meaningful song</Button>
             </fieldset>
             {profileError && <p className="text-danger mt-2" role="alert">{profileError}</p>}
           </Modal.Body>

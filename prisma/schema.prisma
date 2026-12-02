@@ -36,6 +36,7 @@ model Profile {
   hobbies        String?
   favoriteArtists String?
   socialLinks    Json @default("[]")
+  lifeSongs      Json @default("[]")
   User           User @relation(fields: [profileId], references: [id])
   SavedPlaylists Playlist[]
   LikedPlaylists Playlist[] @relation("PlaylistLikes")

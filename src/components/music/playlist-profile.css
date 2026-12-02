@@ -255,3 +255,9 @@
 .profile-details nav { display: flex; flex-wrap: wrap; gap: 16px; }
 .profile-optional-fields { border-top: 1px solid #dce1d5; padding-top: 20px; margin-top: 20px; min-width: 0; }
 .profile-optional-fields legend { font-size: 1.2rem; }
+
+.life-songs { display: grid; gap: 24px; padding-left: 24px; margin-bottom: 0; }
+.life-songs h3 { font-size: 1.2rem; }
+.life-songs p { white-space: pre-wrap; }
+.life-song-editor { border: 1px solid #dce1d5; border-radius: 8px; padding: 16px; margin-bottom: 16px; min-width: 0; }
+.life-song-editor legend { float: none; width: auto; font-size: 1.1rem; }

@@ -1,3 +1,5 @@
+import ProfileLifeSongs from '@/components/music/ProfileLifeSongs';
+import { lifeSongValues } from '@/lib/profile-life-songs';
 import ProfileDetails from '@/components/music/ProfileDetails';
 import { personalizationValues } from '@/lib/profile-personalization';
 import Link from 'next/link';
@@ -39,6 +41,7 @@ export default async function CreatorProfilePage({ params }: { params: Promise<{
           </div>
         </header>
         <ProfileDetails profile={personalizationValues(profile)} />
+        <ProfileLifeSongs songs={lifeSongValues(profile.lifeSongs)} />
         <section className="playlist-section" aria-labelledby="creator-playlists-heading">
           <div className="section-heading">
             <h2 id="creator-playlists-heading">Playlists by {profile.displayName} <span className="count-badge">{collection.length}</span></h2>
