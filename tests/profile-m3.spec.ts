@@ -30,15 +30,16 @@ test('cover saves, reloads, replaces and removes independently of picture and ot
 test('optional personalization and safe social links persist publicly, clear, and remain optional at signup', async ({ page, library }) => {
   const editor = new ProfileEditor(page);
   await login(page, library.email); await editor.edit();
-  await editor.fillDetails({ Major: 'Computer Science', Hobbies: 'Hiking and games', 'Favorite artists / bands': 'Paramore, MUNA', 'Instagram profile URL': 'https://www.instagram.com/campus_student/' });
+  await editor.fillDetails({ Major: 'Computer Science', Hobbies: 'Hiking and games', 'Favorite artists / bands': 'Paramore, MUNA', 'Instagram profile URL': 'https://www.instagram.com/campus_student/', 'Facebook profile URL': 'https://www.facebook.com/campus.student', 'Discord profile URL': 'https://discord.com/users/123456789012345678', 'Twitter/X profile URL': 'https://x.com/campus_student' });
   await editor.saveAndClose(); await page.reload();
   await expect(page.getByRole('region', { name: 'About this student' })).toContainText('Computer Science');
   await new PublicProfilePage(page, library.username).open();
   await expect(page.getByRole('region', { name: 'About this student' })).toContainText('Paramore, MUNA');
   await expect(page.getByRole('navigation', { name: 'Social profiles' }).getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/campus_student/');
+  for (const [platform, url] of [['Facebook', 'https://www.facebook.com/campus.student'], ['Discord', 'https://discord.com/users/123456789012345678'], ['Twitter/X', 'https://x.com/campus_student']]) await expect(page.getByRole('navigation', { name: 'Social profiles' }).getByRole('link', { name: platform })).toHaveAttribute('href', url);
   await expect(page.locator('main')).not.toContainText(library.email);
   await editor.open(); await editor.edit();
-  await editor.fillDetails({ Major: '', Hobbies: '', 'Favorite artists / bands': '', 'Instagram profile URL': '' });
+  await editor.fillDetails({ Major: '', Hobbies: '', 'Favorite artists / bands': '', 'Instagram profile URL': '', 'Facebook profile URL': '', 'Discord profile URL': '', 'Twitter/X profile URL': '' });
   await editor.saveAndClose(); await new PublicProfilePage(page, library.username).open();
   await expect(page.getByRole('region', { name: 'About this student' })).toHaveCount(0);
 });
@@ -73,6 +74,7 @@ test('profile APIs validate covers, social hosts and song limits and ignore forg
     { background: 'https://example.com/cover.png' }, { background: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' }, { background: 'data:image/png;base64,aW52YWxpZA==' },
     { major: 'x'.repeat(81) }, { hobbies: 42 }, { favoriteArtists: 'x'.repeat(201) },
     { socialLinks: [{ platform: 'Instagram', url: 'javascript:alert(1)' }] },
+    { socialLinks: [{ platform: 'Twitter/X', url: 'https://x.com.evil.test/person' }] },
     { socialLinks: [{ platform: 'Instagram', url: 'https://instagram.com.evil.test/person' }] },
     { socialLinks: [{ platform: 'Discord', url: 'https://discord.com/channels/private' }] },
     { socialLinks: [{ platform: 'Instagram', url: 'https://instagram.com/person' }, { platform: 'Instagram', url: 'https://instagram.com/other' }] },

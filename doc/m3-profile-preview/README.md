@@ -10,8 +10,8 @@ The `issue-69` branch contains the complete set. Review order:
 
 - Separate public cover-image picker, centered 3:1 preview, replacement/removal,
   persistence and matching rendering on My Playlists and the creator profile.
-- Optional major, hobbies, favorite artists/bands and supported social profile
-  links. Empty sections are hidden. Registration has no new requirements.
+- Optional major, hobbies, favorite artists/bands and social profile links for
+  Instagram, Facebook, Discord, Twitter/X, TikTok and Spotify. Empty sections are hidden. Registration has no new requirements.
 - Zero to three meaningful songs, with explanations, chosen order, removal and
   safe Spotify track links. No automatic audio playback.
 - Server validation of images, lengths, social hosts, songs and profile ownership.
