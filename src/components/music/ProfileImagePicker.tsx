@@ -34,7 +34,7 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
 
   return <Form.Group className="mb-3" controlId={`profile-${kind}`}>
     <Form.Label>{label}</Form.Label>
-    <p className="muted">Your {cover ? 'cover' : 'picture'} is public. Choose JPEG, PNG or WebP, up to 10 MB and 16 megapixels. {cover ? 'The whole photo fits in the banner, with a blurred background filling any extra space.' : 'It will be cropped to a square.'}</p>
+    <p className="muted">Your {cover ? 'cover' : 'picture'} is public. Choose JPEG, PNG or WebP, up to 10 MB and 16 megapixels. {cover ? 'The whole photo fits in the banner, with a blurred background filling any extra space.' : 'Your profile picture will be displayed as a circle.'}</p>
     {value && (cover ? (
       <>
         <div className="profile-cover-preview" role="img" aria-label={`${label} preview`}
