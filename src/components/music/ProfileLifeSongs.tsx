@@ -21,7 +21,7 @@ export default function ProfileLifeSongs({ songs }: { songs: LifeSong[] }) {
                   <iframe className="life-song-player" title={`Spotify player for ${song.title} by ${song.artist}`}
                     src={link.replace('/track/', '/embed/track/')} width="100%" height="152" loading="lazy"
                     allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
-                  <a href={link} target="_blank" rel="noopener noreferrer">Listen to {song.title} on Spotify ↗</a>
+                  <a href={link} target="_blank" rel="noopener noreferrer">Open in Spotify to save ↗</a>
                 </>
               )}
             </li>
