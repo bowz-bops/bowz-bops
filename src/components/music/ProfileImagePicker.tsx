@@ -1,61 +1,31 @@
 "use client";
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Button, Form } from 'react-bootstrap';
-import { FILL_COVER_SUFFIX, profileCoverStyle } from '@/lib/profile-cover';
+import { profileCoverStyle, readProfileCover } from '@/lib/profile-cover';
 import './playlist-profile.css';
 
 type Props = { kind: 'photo' | 'cover'; value: string; busy: boolean; onChange: (value: string) => void; onBusy: (busy: boolean) => void; onError: (error: string) => void };
 export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy, onError }: Props) {
   const cover = kind === 'cover';
   const label = cover ? 'Profile cover' : 'Profile picture';
-  const [source, setSource] = useState<HTMLImageElement>();
-  const [fit, setFit] = useState<'whole' | 'fill'>(value.endsWith(FILL_COVER_SUFFIX) ? 'fill' : 'whole');
-  const [position, setPosition] = useState(50);
+  const { image: coverImage, position } = readProfileCover(cover ? value : '');
+  const fill = position !== null;
+  const [dimensions, setDimensions] = useState<{ image: string; width: number; height: number }>();
   const drag = useRef<{ x: number; y: number; position: number } | null>(null);
-  const vertical = !!source && source.naturalWidth < source.naturalHeight * 3;
+  const source = dimensions?.image === coverImage ? dimensions : undefined;
 
-  function applyCover(image: HTMLImageElement, mode: 'whole' | 'fill', offset: number) {
-    const { naturalWidth, naturalHeight } = image;
-    const fill = mode === 'fill';
-    const scale = Math.min(1, 1200 / naturalWidth, 400 / naturalHeight);
-    const cropWidth = fill ? Math.min(naturalWidth, naturalHeight * 3) : naturalWidth;
-    const cropHeight = fill ? cropWidth / 3 : naturalHeight;
-    const canvas = document.createElement('canvas');
-    canvas.width = fill ? 1200 : Math.max(1, Math.round(naturalWidth * scale));
-    canvas.height = fill ? 400 : Math.max(1, Math.round(naturalHeight * scale));
-    const context = canvas.getContext('2d');
-    if (!context) {
-      onError('Could not prepare this cover.');
-      return;
-    }
-    context.drawImage(image, (naturalWidth - cropWidth) * offset / 100, (naturalHeight - cropHeight) * offset / 100,
-      cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
-    onChange(canvas.toDataURL('image/webp', 0.85) + (fill ? FILL_COVER_SUFFIX : ''));
-  }
+  useEffect(() => {
+    if (!coverImage) return;
+    const image = document.createElement('img');
+    image.onload = () => setDimensions({ image: coverImage, width: image.naturalWidth, height: image.naturalHeight });
+    image.src = coverImage;
+    return () => { image.onload = null; };
+  }, [coverImage]);
 
   function changePosition(offset: number) {
-    setPosition(offset);
-    if (source) applyCover(source, 'fill', offset);
-  }
-
-  function changeFit(mode: 'whole' | 'fill') {
-    if (source) {
-      setFit(mode);
-      applyCover(source, mode, position);
-      return;
-    }
-    const image = document.createElement('img');
-    onBusy(true);
-    image.onload = () => {
-      setSource(image);
-      setFit(mode);
-      applyCover(image, mode, position);
-      onBusy(false);
-    };
-    image.onerror = () => { onError('Could not read this cover. Try uploading it again.'); onBusy(false); };
-    image.src = value.replace(/#fill$/, '');
+    onChange(`${coverImage}#fill=${Math.round(offset)}`);
   }
 
   return <Form.Group className="mb-3" controlId={`profile-${kind}`}>
@@ -64,27 +34,28 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
     {value && (cover ? (
       <>
         <div className="profile-cover-preview" role="img" aria-label={`${label} preview`}
-          style={{ ...profileCoverStyle(value), ...(fit === 'fill' && source ? { cursor: 'grab', touchAction: 'none' } : {}) }}
+          style={{ ...profileCoverStyle(value), ...(fill && source ? { cursor: 'grab', touchAction: 'none' } : {}) }}
           onPointerDown={(event) => {
-            if (busy || fit !== 'fill' || !source || event.button !== 0) return;
+            if (busy || position === null || !source || event.button !== 0) return;
             event.currentTarget.setPointerCapture(event.pointerId);
             drag.current = { x: event.clientX, y: event.clientY, position };
           }}
           onPointerMove={(event) => {
             if (!drag.current || !source) return;
             const { width, height } = event.currentTarget.getBoundingClientRect();
-            const overflow = vertical ? width * source.naturalHeight / source.naturalWidth - height
-              : height * source.naturalWidth / source.naturalHeight - width;
+            const vertical = source.width * height < source.height * width;
+            const overflow = vertical ? width * source.height / source.width - height
+              : height * source.width / source.height - width;
             const delta = vertical ? event.clientY - drag.current.y : event.clientX - drag.current.x;
             if (overflow > 1) changePosition(Math.min(100, Math.max(0, drag.current.position - delta / overflow * 100)));
           }}
           onLostPointerCapture={() => { drag.current = null; }} />
-        <Form.Select id="profile-cover-layout" className="mb-2" aria-label="Cover layout" value={fit} disabled={busy}
-          onChange={(event) => changeFit(event.target.value === 'fill' ? 'fill' : 'whole')}>
+        <Form.Select id="profile-cover-layout" className="mb-2" aria-label="Cover layout" value={fill ? 'fill' : 'whole'} disabled={busy}
+          onChange={(event) => event.target.value === 'fill' ? changePosition(50) : onChange(coverImage)}>
           <option value="whole">Fit whole photo</option>
           <option value="fill">Fill banner</option>
         </Form.Select>
-        {fit === 'fill' && source && <Form.Group className="mb-3" controlId="cover-crop-position">
+        {position !== null && <Form.Group className="mb-3" controlId="cover-crop-position">
           <Form.Label>Crop position</Form.Label>
           <Form.Range min={0} max={100} value={position} disabled={busy}
             onChange={(event) => changePosition(Number(event.target.value))} />
@@ -107,9 +78,14 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
         try {
           if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 16_000_000) throw new Error('Choose a picture under 16 megapixels.');
           if (cover) {
-            setSource(image);
-            setPosition(50);
-            applyCover(image, fit, 50);
+            const scale = Math.min(1, 1200 / image.naturalWidth, 400 / image.naturalHeight);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Could not prepare this cover.');
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            onChange(canvas.toDataURL('image/webp', 0.85) + (fill ? '#fill=50' : ''));
             return;
           }
           const width = 512;
@@ -128,6 +104,6 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
       image.onerror = () => { onError('Could not read this picture. Try another file.'); finish(); };
       image.src = objectUrl;
     }} />
-    {!!value && <Button variant="outline-secondary" className="mt-2" disabled={busy} onClick={() => { setSource(undefined); setFit('whole'); setPosition(50); onChange(''); }}>{cover ? 'Remove cover' : 'Remove picture'}</Button>}
+    {!!value && <Button variant="outline-secondary" className="mt-2" disabled={busy} onClick={() => onChange('')}>{cover ? 'Remove cover' : 'Remove picture'}</Button>}
   </Form.Group>;
 }
