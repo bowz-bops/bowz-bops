@@ -40,10 +40,10 @@ test('existing accounts without a profile can finish setup without changing sign
   await login(page, library.email);
   await expect(page.getByText('Add your username in Edit Profile')).toBeVisible();
   await new ProfilePage(page).edit();
-  await page.getByRole('dialog').getByLabel('Display name', { exact: true }).fill('Existing student');
-  await page.getByRole('dialog').getByLabel('Username', { exact: true }).fill(library.username);
+  await new ProfilePage(page).editor.getByLabel('Display name', { exact: true }).fill('Existing student');
+  await new ProfilePage(page).editor.getByLabel('Username', { exact: true }).fill(library.username);
   await page.getByRole('button', { name: 'Save Changes' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(new ProfilePage(page).editor).toHaveCount(0);
   await page.reload();
   await expect(page.getByText(`@${library.username}`, { exact: true })).toBeVisible();
 });

@@ -40,8 +40,11 @@ export class PlaylistFormPage extends AppPage {
 
 export class ProfilePage extends AppPage {
   constructor(page: Page) { super(page, '/my-playlists'); }
-  get editor() { return this.page.getByRole('dialog'); }
-  async edit() { await this.page.getByRole('button', { name: 'Edit Profile', exact: true }).click(); }
+  get editor() { return this.page.getByRole('form', { name: 'Edit profile', exact: true }); }
+  async edit() {
+    await this.page.getByRole('link', { name: 'Edit Profile', exact: true }).click();
+    await expect(this.page).toHaveURL(/\/edit-profile$/);
+  }
   async save() { await this.editor.getByRole('button', { name: 'Save Changes' }).click(); }
 }
 
@@ -106,5 +109,5 @@ export class ProfileEditor extends ProfilePage {
   async removeCover() { await this.editor.getByRole('button', { name: 'Remove cover', exact: true }).click(); }
   async removeSong(index: number) { await this.editor.getByRole('button', { name: `Remove life song ${index}`, exact: true }).click(); }
   async moveSongUp(index: number) { await this.editor.getByRole('button', { name: `Move life song ${index} up`, exact: true }).click(); }
-  async saveAndClose() { await this.save(); await expect(this.editor).toHaveCount(0); }
+  async saveAndClose() { await this.save(); await expect(this.page).toHaveURL(/\/my-playlists$/); }
 }

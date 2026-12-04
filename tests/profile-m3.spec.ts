@@ -57,6 +57,8 @@ test('life songs preserve duplicate titles, chosen order and explanations throug
   await expect(stories.getByRole('heading', { level: 3 })).toHaveText(['Same title', 'Same title', 'Same title']);
   await expect(stories).toContainText('Reminds me of home');
   await expect(stories.getByRole('link').first()).toHaveAttribute('href', spotify);
+  await expect(stories.locator('iframe')).toHaveCount(3);
+  await expect(stories.locator('iframe').first()).toHaveAttribute('src', spotify.replace('/track/', '/embed/track/'));
   await editor.open(); await editor.edit();
   for (let i = 3; i > 0; i--) await editor.removeSong(i);
   await editor.saveAndClose(); await page.reload();

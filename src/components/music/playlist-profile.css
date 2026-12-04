@@ -316,3 +316,25 @@
   border-radius: 8px;
   background-color: #122a21;
 }
+
+.profile-edit-container {
+  max-width: 880px;
+}
+
+.profile-edit-form {
+  padding: clamp(16px, 4vw, 36px);
+  border: 1px solid #dce1d5;
+  border-radius: 10px;
+  background: #fffdf6;
+}
+
+.edit-profile-button {
+  text-decoration: none;
+}
+
+.life-song-player {
+  display: block;
+  margin-bottom: 8px;
+  border: 0;
+  border-radius: 12px;
+}
