@@ -96,7 +96,7 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
           aria-label="Your profile"
           style={profileCoverStyle(profile.background)}
         >
-          <div className="profile-topline"><span><span className="tiny-star">✳</span> MADE OF MUSIC. ROOTED IN MĀNOA.</span><span>EST. 2026</span></div>
+          <div className="profile-topline"><span><span className="tiny-star">✳</span> MADE OF MUSIC. ROOTED IN MĀNOA.</span></div>
           <div className="profile-main"><div className="profile-avatar">{profile.photo ? <Image src={profile.photo} alt={`${profile.name}’s profile photo`} unoptimized width={256} height={256} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span aria-label="Profile initials">{profile.name.slice(0, 2).toUpperCase()}</span>}</div><div className="profile-copy"><span className="profile-handle">{profile.username ? `@${profile.username}` : 'Add your username in Edit Profile'}</span><h2>{profile.name}</h2><p>{profile.bio}</p><div className="profile-stats"><span><strong>{mine.length}</strong> playlists</span><span><strong>{mine.reduce((total, p) => total + p.likes, 0)}</strong> likes received</span><span><strong>{saved.length}</strong> saved</span></div></div><Link className="edit-profile-button" href="/edit-profile"><Pencil aria-hidden="true" /> Edit Profile</Link></div>
           <div className="banner-record" aria-hidden="true"><span /></div>
         </section>

@@ -175,10 +175,6 @@
     letter-spacing: 1px;
   }
 
-  .profile-topline > span:last-child {
-    display: none;
-  }
-
   .profile-main {
     align-items: flex-start;
     gap: 15px;
