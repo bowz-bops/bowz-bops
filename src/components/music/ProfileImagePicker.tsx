@@ -16,6 +16,10 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
   const drag = useRef<{ x: number; y: number; position: number } | null>(null);
   const source = dimensions?.image === coverImage ? dimensions : undefined;
 
+  const legacyCrop = cover && value.endsWith('#fill');
+  const matchesPreview = !!source && Math.abs(source.width / source.height - 3) < 0.01;
+  const canReposition = fill && !!source && !legacyCrop && !matchesPreview;
+
   useEffect(() => {
     if (!coverImage) return;
     const image = document.createElement('img');
@@ -34,9 +38,9 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
     {value && (cover ? (
       <>
         <div className="profile-cover-preview" role="img" aria-label={`${label} preview`}
-          style={{ ...profileCoverStyle(value), ...(fill && source ? { cursor: 'grab', touchAction: 'none' } : {}) }}
+          style={{ ...profileCoverStyle(value), ...(canReposition ? { cursor: 'grab', touchAction: 'none' } : {}) }}
           onPointerDown={(event) => {
-            if (busy || position === null || !source || event.button !== 0) return;
+            if (busy || !canReposition || position === null || event.button !== 0) return;
             event.currentTarget.setPointerCapture(event.pointerId);
             drag.current = { x: event.clientX, y: event.clientY, position };
           }}
@@ -57,8 +61,10 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
         </Form.Select>
         {position !== null && <Form.Group className="mb-3" controlId="cover-crop-position">
           <Form.Label>Crop position</Form.Label>
-          <Form.Range min={0} max={100} value={position} disabled={busy}
+          <Form.Range min={0} max={100} value={position} disabled={busy || !canReposition}
             onChange={(event) => changePosition(Number(event.target.value))} />
+          {legacyCrop && <Form.Text>This cover was saved as a crop. Upload the original photo to reposition it.</Form.Text>}
+          {!legacyCrop && matchesPreview && <Form.Text>This image already fits the preview. Upload the original if this is an older cropped copy.</Form.Text>}
         </Form.Group>}
       </>
     ) : (
