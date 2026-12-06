@@ -247,3 +247,11 @@
   color: #244d3c;
   font: italic 32px Georgia, serif;
 }
+
+.profile-details { background: #fffdf6; border: 1px solid #dce1d5; border-radius: 10px; padding: 24px; margin-top: 24px; overflow-wrap: anywhere; }
+.profile-details h2 { font-size: 1.4rem; }
+.profile-details dl { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.profile-details dd { margin: 4px 0 0; white-space: pre-wrap; }
+.profile-details nav { display: flex; flex-wrap: wrap; gap: 16px; }
+.profile-optional-fields { border-top: 1px solid #dce1d5; padding-top: 20px; margin-top: 20px; min-width: 0; }
+.profile-optional-fields legend { font-size: 1.2rem; }

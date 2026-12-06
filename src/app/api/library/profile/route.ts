@@ -1,3 +1,4 @@
+import { personalizationUpdate, personalizationValues } from '@/lib/profile-personalization';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { normalizeProfilePhoto } from '@/lib/profile-photo';
@@ -28,11 +29,14 @@ export async function PUT(request: Request) {
     catch (error) { return Response.json({ error: error instanceof Error ? error.message : 'Invalid cover.' }, { status: 400 }); }
   }
   const coverUpdate = background === undefined ? {} : { background };
+  let extras;
+  try { extras = personalizationUpdate(fields); }
+  catch (error) { return Response.json({ error: error instanceof Error ? error.message : 'Invalid profile details.' }, { status: 400 }); }
   const photoUpdate = photo === undefined ? {} : { profilePicture: photo };
   try {
     // The account comes only from the session; submitted IDs and owners are ignored.
-    await prisma.profile.upsert({ where: { profileId: user.id }, create: { profileId: user.id, displayName: name, username, bio: bio || null, ...photoUpdate, ...coverUpdate }, update: { displayName: name, username, bio: bio || null, ...photoUpdate, ...coverUpdate } });
-    return Response.json({ name, username, bio, background: background === undefined ? (user.Profile?.background || '') : (background || ''), photo: photo === undefined ? (user.Profile?.profilePicture || '') : (photo || '') });
+    const saved = await prisma.profile.upsert({ where: { profileId: user.id }, create: { profileId: user.id, displayName: name, username, bio: bio || null, ...photoUpdate, ...coverUpdate, ...extras }, update: { displayName: name, username, bio: bio || null, ...photoUpdate, ...coverUpdate, ...extras } });
+    return Response.json({ name, username, bio, ...personalizationValues(saved), background: background === undefined ? (user.Profile?.background || '') : (background || ''), photo: photo === undefined ? (user.Profile?.profilePicture || '') : (photo || '') });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return Response.json({ error: 'That username is already taken. Please choose another.' }, { status: 409 });
     console.error('Profile update failed', error);

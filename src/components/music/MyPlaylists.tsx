@@ -9,6 +9,8 @@ import { ArrowRight, Bookmark, Check2, Disc, Facebook, Headphones, Instagram, Pe
 import type { Library, LibraryPlaylist as Playlist, LibraryProfile } from '@/lib/library-types';
 import PlaylistCard from './PlaylistCard';
 import LibraryDialog from './LibraryDialog';
+import ProfileDetails from './ProfileDetails';
+import { personalizationValues, socialPlatforms } from '@/lib/profile-personalization';
 import ProfileImagePicker from './ProfileImagePicker';
 import { profileCoverStyle } from '@/lib/profile-cover';
 
@@ -21,7 +23,7 @@ const copyPlatforms = [
 export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: string }) {
   const router = useRouter();
   const [photoLoading, setPhotoLoading] = useState(false);
-  const [profile, setProfile] = useState<LibraryProfile>({ name: '', username: '', bio: '', photo: '', background: '' });
+  const [profile, setProfile] = useState<LibraryProfile>({ name: '', username: '', bio: '', photo: '', background: '', ...personalizationValues(null) });
   const [mine, setMine] = useState<Playlist[]>([]);
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
@@ -103,6 +105,7 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
           <div className="profile-main"><div className="profile-avatar">{profile.photo ? <Image src={profile.photo} alt={`${profile.name}’s profile photo`} unoptimized width={256} height={256} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span aria-label="Profile initials">{profile.name.slice(0, 2).toUpperCase()}</span>}</div><div className="profile-copy"><span className="profile-handle">{profile.username ? `@${profile.username}` : 'Add your username in Edit Profile'}</span><h2>{profile.name}</h2><p>{profile.bio}</p><div className="profile-stats"><span><strong>{mine.length}</strong> playlists</span><span><strong>{mine.reduce((total, p) => total + p.likes, 0)}</strong> likes received</span><span><strong>{saved.length}</strong> saved</span></div></div><button className="edit-profile-button" onClick={() => { setDraft(profile); setProfileError(''); setEditProfile(true); }}><Pencil /> Edit Profile</button></div>
           <div className="banner-record" aria-hidden="true"><span /></div>
         </section>
+        <ProfileDetails profile={profile} />
         <section className="playlist-section" aria-labelledby="mine-heading">
           <div className="section-heading"><div><p className="eyebrow">CURATED BY YOU</p><h2 id="mine-heading">My Playlists <span className="count-badge">{mine.length}</span></h2><p>Your moods, your moments, your soundtrack.</p></div><Link className="primary-music-button" href="/create-playlist"><Plus size={21} /> Create Playlist</Link></div>
           <div className="library-toolbar"><label className="library-search"><Search /><input aria-label="Search your playlists" placeholder="Find a playlist in your collection…" value={query} onChange={(e) => setQuery(e.target.value)} /></label><label className="sort-control">Sort by <select aria-label="Sort your playlists" value={sort} onChange={(e) => setSort(e.target.value)}><option value="recent">Recently added</option><option value="likes">Most liked</option><option value="name">Playlist name</option></select></label></div>
@@ -159,6 +162,11 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
               <Form.Label>Bio</Form.Label>
               <Form.Control as="textarea" rows={3} maxLength={180} value={draft.bio} onChange={(e) => setDraft({ ...draft, bio: e.target.value })} />
             </Form.Group>
+            <fieldset className="profile-optional-fields"><legend>Get to know me (optional)</legend>
+              <p className="muted">These details appear on your public profile. Leave anything blank.</p>
+              {([['major', 'Major', 80], ['hobbies', 'Hobbies', 200], ['favoriteArtists', 'Favorite artists / bands', 200]] as const).map(([key, label, limit]) => <Form.Group key={key} className="mb-3" controlId={`profile-${key}`}><Form.Label>{label}</Form.Label><Form.Control maxLength={limit} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} /></Form.Group>)}
+              {socialPlatforms.map((platform) => <Form.Group key={platform} className="mb-3" controlId={`social-${platform}`}><Form.Label>{platform} profile URL</Form.Label><Form.Control type="url" maxLength={300} placeholder={platform === 'Discord' ? 'https://discord.com/users/your-user-ID' : 'https://…'} value={draft.socialLinks.find((link) => link.platform === platform)?.url || ''} onChange={(e) => setDraft({ ...draft, socialLinks: [...draft.socialLinks.filter((link) => link.platform !== platform), ...(e.target.value ? [{ platform, url: e.target.value }] : [])] })} /></Form.Group>)}
+            </fieldset>
             {profileError && <p className="text-danger mt-2" role="alert">{profileError}</p>}
           </Modal.Body>
           <Modal.Footer>
