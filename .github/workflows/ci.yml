@@ -5,7 +5,7 @@ on:
   push:
     branches: [main, master]
   pull_request:
-    branches: [main, master]
+    branches: [main, master, 'issue-*']
 jobs:
   test:
     timeout-minutes: 60

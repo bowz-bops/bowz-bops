@@ -5,6 +5,7 @@ import CreatorPlaylists from '@/components/music/CreatorPlaylists';
 import { prisma } from '@/lib/prisma';
 import { libraryInclude, presentPlaylists } from '@/lib/library';
 import '@/components/music/playlist-profile.css';
+import { profileCoverStyle } from '@/lib/profile-cover';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,7 @@ export default async function CreatorProfilePage({ params }: { params: Promise<{
     <main className="music-page">
       <div className="music-container">
         <Link className="text-music-link mb-3" href="/discover">← Back to Discover</Link>
-        <header className="profile-banner">
+        <header className="profile-banner" aria-label="Public profile" style={profileCoverStyle(profile.background)}>
           <div className="profile-main">
             <div className="creator-avatar">{profile.profilePicture ? <Image src={profile.profilePicture} alt={`${profile.displayName}’s profile photo`} unoptimized width={96} height={96} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : <span aria-label="Profile initials">{profile.displayName[0]}</span>}</div>
             <div className="profile-copy">

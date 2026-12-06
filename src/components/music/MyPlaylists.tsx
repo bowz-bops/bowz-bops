@@ -9,6 +9,8 @@ import { ArrowRight, Bookmark, Check2, Disc, Facebook, Headphones, Instagram, Pe
 import type { Library, LibraryPlaylist as Playlist, LibraryProfile } from '@/lib/library-types';
 import PlaylistCard from './PlaylistCard';
 import LibraryDialog from './LibraryDialog';
+import ProfileImagePicker from './ProfileImagePicker';
+import { profileCoverStyle } from '@/lib/profile-cover';
 
 const copyPlatforms = [
   { name: 'Instagram', Icon: Instagram, instructions: 'Paste the link into an Instagram message or a Story link sticker.' },
@@ -95,11 +97,7 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
         {loaded && <><section
           className="profile-banner"
           aria-label="Your profile"
-          style={profile.background ? {
-            backgroundImage: `linear-gradient(90deg, #122a21ed, #122a2199), url("${profile.background}")`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-          } : undefined}
+          style={profileCoverStyle(profile.background)}
         >
           <div className="profile-topline"><span><span className="tiny-star">✳</span> MADE OF MUSIC. ROOTED IN MĀNOA.</span><span>EST. 2026</span></div>
           <div className="profile-main"><div className="profile-avatar">{profile.photo ? <Image src={profile.photo} alt={`${profile.name}’s profile photo`} unoptimized width={256} height={256} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span aria-label="Profile initials">{profile.name.slice(0, 2).toUpperCase()}</span>}</div><div className="profile-copy"><span className="profile-handle">{profile.username ? `@${profile.username}` : 'Add your username in Edit Profile'}</span><h2>{profile.name}</h2><p>{profile.bio}</p><div className="profile-stats"><span><strong>{mine.length}</strong> playlists</span><span><strong>{mine.reduce((total, p) => total + p.likes, 0)}</strong> likes received</span><span><strong>{saved.length}</strong> saved</span></div></div><button className="edit-profile-button" onClick={() => { setDraft(profile); setProfileError(''); setEditProfile(true); }}><Pencil /> Edit Profile</button></div>
@@ -124,7 +122,7 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
       {view && <LibraryDialog key={view.id} playlist={view} saved={saved.some((p) => p.id === view.id)} busy={savingPlaylist} error={libraryError} onSave={() => updateSaved(view, !saved.some((p) => p.id === view.id))} onClose={() => setView(null)} />}
       <Modal
         show={editProfile}
-        onHide={() => { if (!savingProfile) setEditProfile(false); }}
+        onHide={() => { if (!savingProfile && !photoLoading) setEditProfile(false); }}
         centered
         contentClassName="music-modal"
       >
@@ -144,40 +142,11 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
             setSavingProfile(false);
           }
         }}>
-          <Modal.Header closeButton={!savingProfile}><Modal.Title>Edit profile</Modal.Title></Modal.Header>
+          <Modal.Header closeButton={!savingProfile && !photoLoading}><Modal.Title>Edit profile</Modal.Title></Modal.Header>
           <Modal.Body>
-            <Form.Group className="mb-3" controlId="profile-photo">
-              <Form.Label>Profile picture</Form.Label>
-              <p className="muted">Your picture is public. Choose JPEG, PNG or WebP, up to 10 MB. It will be cropped to a square.</p>
-              {draft.photo && <Image src={draft.photo} alt="Profile picture preview" unoptimized width={96} height={96} style={{ objectFit: 'cover', borderRadius: '50%', display: 'block', marginBottom: 12 }} />}
-              <Form.Control type="file" accept="image/jpeg,image/png,image/webp" disabled={savingProfile || photoLoading} onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                setProfileError('');
-                if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
-                  setProfileError('Choose a JPEG, PNG or WebP picture up to 10 MB.'); event.target.value = ''; return;
-                }
-                setPhotoLoading(true);
-                const image = document.createElement('img');
-                const objectUrl = URL.createObjectURL(file);
-                image.onload = () => {
-                  try {
-                    if (image.naturalWidth * image.naturalHeight > 16_000_000) throw new Error('Choose a picture under 16 megapixels.');
-                    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
-                    const context = canvas.getContext('2d');
-                    if (!context) throw new Error('Could not prepare this picture.');
-                    const side = Math.min(image.naturalWidth, image.naturalHeight);
-                    context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, 512, 512);
-                    setDraft((current) => ({ ...current, photo: canvas.toDataURL('image/webp', 0.85) }));
-                  } catch (error) { setProfileError(error instanceof Error ? error.message : 'Could not prepare this picture.'); }
-                  finally { URL.revokeObjectURL(objectUrl); setPhotoLoading(false); }
-                };
-                image.onerror = () => { URL.revokeObjectURL(objectUrl); setProfileError('Could not read this picture. Try another file.'); setPhotoLoading(false); };
-                image.src = objectUrl;
-              }} />
-              {photoLoading && <p role="status">Reading picture…</p>}
-              {!!draft.photo && <Button variant="outline-secondary" className="mt-2" disabled={savingProfile || photoLoading} onClick={() => setDraft({ ...draft, photo: '' })}>Remove picture</Button>}
-            </Form.Group>
+            <p className="muted">Profile details and images are public. Never add private contact information.</p>
+            {(['photo', 'cover'] as const).map((kind) => <ProfileImagePicker key={kind} kind={kind} value={kind === 'photo' ? draft.photo : draft.background} busy={savingProfile || photoLoading} onBusy={setPhotoLoading} onError={setProfileError} onChange={(value) => setDraft((current) => ({ ...current, [kind === 'photo' ? 'photo' : 'background']: value }))} />)}
+            {photoLoading && <p role="status">Reading picture…</p>}
             <Form.Group className="mb-3" controlId="profile-name">
               <Form.Label>Display name</Form.Label>
               <Form.Control required maxLength={40} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
@@ -193,7 +162,7 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
             {profileError && <p className="text-danger mt-2" role="alert">{profileError}</p>}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="light" disabled={savingProfile} onClick={() => setEditProfile(false)}>Cancel</Button>
+            <Button variant="light" disabled={savingProfile || photoLoading} onClick={() => setEditProfile(false)}>Cancel</Button>
             <Button type="submit" className="primary-music-button" disabled={savingProfile || photoLoading}>Save Changes</Button>
           </Modal.Footer>
         </Form>
