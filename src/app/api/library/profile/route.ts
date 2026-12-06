@@ -1,3 +1,4 @@
+import { readProfileCover } from '@/lib/profile-cover';
 import { parseLifeSongs, lifeSongValues } from '@/lib/profile-life-songs';
 import { personalizationUpdate, personalizationValues } from '@/lib/profile-personalization';
 import { auth } from '@/lib/auth';
@@ -26,7 +27,15 @@ export async function PUT(request: Request) {
   }
   let background: string | null | undefined;
   if (Object.prototype.hasOwnProperty.call(fields, 'background') && fields.background !== (user.Profile?.background || '')) {
-    try { background = await normalizeProfilePhoto(fields.background, 'cover'); }
+    try {
+      const incoming = fields.background;
+      const cover = typeof incoming === 'string' ? readProfileCover(incoming) : null;
+      if (cover && !cover.image && cover.position !== null) throw new Error('Invalid cover.');
+      background = cover?.image && cover.image === readProfileCover(user.Profile?.background ?? '').image
+        ? cover.image
+        : await normalizeProfilePhoto(cover ? cover.image : incoming, 'cover');
+      if (background && cover && cover.position !== null) background += `#fill=${cover.position}`;
+    }
     catch (error) { return Response.json({ error: error instanceof Error ? error.message : 'Invalid cover.' }, { status: 400 }); }
   }
   const coverUpdate = background === undefined ? {} : { background };
