@@ -15,7 +15,7 @@ export async function normalizeProfilePhoto(value: unknown, kind: 'photo' | 'cov
     const image = sharp(bytes, { limitInputPixels: 16_000_000, animated: false });
     const info = await image.metadata();
     if (!['jpeg', 'png', 'webp'].includes(info.format || '') || (info.pages || 1) > 1) throw new Error('Unsupported image');
-    const output = await image.rotate().resize(kind === 'cover' ? 1200 : 512, kind === 'cover' ? 400 : 512, { fit: 'cover', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+    const output = await image.rotate().resize(kind === 'cover' ? 1200 : 512, kind === 'cover' ? 400 : 512, { fit: kind === 'cover' ? 'inside' : 'cover', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
     if (output.length > (kind === 'cover' ? 350_000 : 200_000)) throw new Error('Image too complex');
     return `data:image/webp;base64,${output.toString('base64')}`;
   } catch {

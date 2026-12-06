@@ -1,0 +1,1 @@
+ALTER TABLE "Profile" ADD COLUMN "lifeSongs" JSONB NOT NULL DEFAULT '[]';

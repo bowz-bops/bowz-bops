@@ -1,3 +1,6 @@
+import { readProfileCover } from '@/lib/profile-cover';
+import { parseLifeSongs, lifeSongValues } from '@/lib/profile-life-songs';
+import { personalizationUpdate, personalizationValues } from '@/lib/profile-personalization';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { normalizeProfilePhoto } from '@/lib/profile-photo';
@@ -24,15 +27,29 @@ export async function PUT(request: Request) {
   }
   let background: string | null | undefined;
   if (Object.prototype.hasOwnProperty.call(fields, 'background') && fields.background !== (user.Profile?.background || '')) {
-    try { background = await normalizeProfilePhoto(fields.background, 'cover'); }
+    try {
+      const incoming = fields.background;
+      const cover = typeof incoming === 'string' ? readProfileCover(incoming) : null;
+      if (cover && !cover.image && cover.position !== null) throw new Error('Invalid cover.');
+      background = cover?.image && cover.image === readProfileCover(user.Profile?.background ?? '').image
+        ? cover.image
+        : await normalizeProfilePhoto(cover ? cover.image : incoming, 'cover');
+      if (background && cover && cover.position !== null) background += `#fill=${cover.position}`;
+    }
     catch (error) { return Response.json({ error: error instanceof Error ? error.message : 'Invalid cover.' }, { status: 400 }); }
   }
   const coverUpdate = background === undefined ? {} : { background };
+  let extras;
+  try { extras = personalizationUpdate(fields); }
+  catch (error) { return Response.json({ error: error instanceof Error ? error.message : 'Invalid profile details.' }, { status: 400 }); }
+  let songsUpdate = {};
+  try { if (Object.prototype.hasOwnProperty.call(fields, 'lifeSongs')) songsUpdate = { lifeSongs: parseLifeSongs(fields.lifeSongs) }; }
+  catch (error) { return Response.json({ error: error instanceof Error ? error.message : 'Invalid songs.' }, { status: 400 }); }
   const photoUpdate = photo === undefined ? {} : { profilePicture: photo };
   try {
     // The account comes only from the session; submitted IDs and owners are ignored.
-    await prisma.profile.upsert({ where: { profileId: user.id }, create: { profileId: user.id, displayName: name, username, bio: bio || null, ...photoUpdate, ...coverUpdate }, update: { displayName: name, username, bio: bio || null, ...photoUpdate, ...coverUpdate } });
-    return Response.json({ name, username, bio, background: background === undefined ? (user.Profile?.background || '') : (background || ''), photo: photo === undefined ? (user.Profile?.profilePicture || '') : (photo || '') });
+    const saved = await prisma.profile.upsert({ where: { profileId: user.id }, create: { profileId: user.id, displayName: name, username, bio: bio || null, ...photoUpdate, ...coverUpdate, ...extras, ...songsUpdate }, update: { displayName: name, username, bio: bio || null, ...photoUpdate, ...coverUpdate, ...extras, ...songsUpdate } });
+    return Response.json({ name, username, bio, ...personalizationValues(saved), lifeSongs: lifeSongValues(saved.lifeSongs), background: background === undefined ? (user.Profile?.background || '') : (background || ''), photo: photo === undefined ? (user.Profile?.profilePicture || '') : (photo || '') });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return Response.json({ error: 'That username is already taken. Please choose another.' }, { status: 409 });
     console.error('Profile update failed', error);
