@@ -32,11 +32,23 @@ export class RegistrationPage extends AppPage {
 }
 
 export class PlaylistFormPage extends AppPage {
+  constructor(page: Page, path: string) { super(page, path); }
   get name() { return this.page.getByLabel('Name', { exact: true }); }
-  get tracks() { return this.page.getByRole('list', { name: 'Playlist tracks', exact: true }).getByRole('listitem'); }
-  async finish() { await this.page.getByRole('button', { name: 'Finish', exact: true }).click(); }
-  async reset() { await this.page.getByRole('button', { name: 'Reset', exact: true }).click(); }
+  get category() { return this.page.getByLabel('Category', { exact: true }); }
+  get tracks() { return this.page .getByRole('list', { name: 'Playlist tracks', exact: true }) .getByRole('listitem'); }
+  songField(label: string, trackNumber?: number) { const fullLabel = trackNumber === undefined ? label : `${label} for track ${trackNumber}`; return this.page.getByLabel(fullLabel, { exact: true }); }
+  async fillSong( song: { name: string; artist: string; link: string; duration?: string; }, trackNumber?: number, ) {
+    await this.songField('Song Name', trackNumber).fill(song.name);
+    await this.songField('Artist', trackNumber).fill(song.artist);
+    await this.songField('Spotify track link', trackNumber).fill(song.link);
+    if (song.duration !== undefined) { await this.songField( 'Duration in seconds (optional)', trackNumber,  ).fill(song.duration); } }
+  async addSong() { await this.page .getByRole('button', { name: 'Add song to list', exact: true }) .click(); }
+  async moveTrackUp(trackNumber: number) { await this.page .getByRole('button', { name: `Move up track ${trackNumber}`, exact: true,  }) .click(); }
+  async moveTrackDown(trackNumber: number) { await this.page .getByRole('button', { name: `Move down track ${trackNumber}`, exact: true, }) .click(); }
+  async finish() { await this.page .getByRole('button', { name: 'Finish', exact: true }) .click(); }
+  async reset() { await this.page .getByRole('button', { name: 'Reset', exact: true }) .click(); }
 }
+
 
 export class ProfilePage extends AppPage {
   constructor(page: Page) { super(page, '/my-playlists'); }
