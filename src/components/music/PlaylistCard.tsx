@@ -8,7 +8,8 @@ type Props = { playlist: Playlist; saved?: boolean; saving?: boolean; onView: ()
 export default function PlaylistCard({ playlist, saved, saving, onView, onEdit, onShare, onUnsave }: Props) {
   return (
     <article className="playlist-card">
-      <button className="cover-button" onClick={onView} aria-label={`View ${playlist.title}`}><AlbumArt playlist={playlist} /><span className="cover-open"><ArrowUpRight /></span></button>
+      <button className="cover-button" onClick={onView} aria-label={`View ${playlist.title}`}>{playlist.coverImage ? (
+  <div className="album-art playlist-custom-cover"> <img src={playlist.coverImage} alt={`${playlist.title} playlist cover`} /> <span className="art-title">{playlist.title}</span> </div> ) : ( <AlbumArt playlist={playlist} /> )} <span className="cover-open"><ArrowUpRight /></span></button>
       <div className="playlist-card-body"><div className="card-category-row"><span className="category-pill">{playlist.category}</span><span className="card-likes"><Heart aria-label="likes" /> {playlist.likes}</span></div>
         <h3><button onClick={onView}>{playlist.title}</button></h3>
         <p>{saved ? `by ${playlist.creator} · ` : ''}{playlist.songCount} songs <span>·</span> {playlist.duration}</p>

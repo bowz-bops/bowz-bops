@@ -18,7 +18,7 @@ export async function presentPlaylists(records: RecordWithSongs[]): Promise<Libr
     const profile = creators.get(p.owner);
     const knownDuration = p.songs.every((s) => s.duration !== null);
     return {
-      id: String(p.id), title: p.name, category: p.category, visibility: p.visibility,
+      id: String(p.id), title: p.name, category: p.category, visibility: p.visibility, coverImage: p.coverImage,
       creator: profile?.displayName || 'Campus curator', username: profile?.username || '',
       songCount: p.songs.length, likes: p.likes,
       duration: knownDuration ? duration(p.songs.reduce((total, song) => total + (song.duration || 0), 0)) : 'Duration unavailable',

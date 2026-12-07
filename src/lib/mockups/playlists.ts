@@ -12,6 +12,7 @@ export type Playlist = {
   caption: string;
   description: string;
   songs: { title: string; artist: string; duration: string }[];
+  coverImage?: string | null;
 };
 
 export const categories = ['All playlists', 'Studying', 'Commuting', 'Beach', 'Workout', 'Chill', 'Party', 'Throwbacks'];
