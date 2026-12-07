@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 import { Button, Form, Modal } from 'react-bootstrap';
 import {
   ArrowDownRight,
@@ -9,6 +10,7 @@ import {
   Bookmark,
   BookmarkCheckFill,
   BoxArrowUpRight,
+  ChatLeftText,
   Check2,
   Clock,
   Disc,
@@ -19,8 +21,10 @@ import {
   Instagram,
   PlayFill,
   Search,
+  Send,
   Share,
   Spotify,
+  Trash,
   TwitterX,
   Youtube,
 } from 'react-bootstrap-icons';
@@ -39,6 +43,17 @@ export type NormalizedTrack = {
   genre?: string | null;
   link?: string | null;
 };
+
+export type PlaylistComment = {
+  id: number;
+  note: string;
+  createdAt: string;
+  authorName: string;
+  authorUsername: string;
+  canDelete: boolean;
+};
+
+const MAX_COMMENT_LENGTH = 500;
 
 export type SongInput =
   | PrismaSong
@@ -272,6 +287,125 @@ export default function PlaylistDetails({
   const [copyError, setCopyError] = useState(false);
 
   const activeId = activePlaylist ? getPlaylistId(activePlaylist) : 'none';
+  const isDbPlaylist = /^[1-9]\d*$/.test(activeId);
+  const { data: session, status: sessionStatus } = useSession();
+
+  const [comments, setComments] = useState<PlaylistComment[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(isDbPlaylist);
+  const [commentsError, setCommentsError] = useState('');
+  const [commentNote, setCommentNote] = useState('');
+  const [commentActionError, setCommentActionError] = useState('');
+  const [commentStatus, setCommentStatus] = useState('');
+  const [postingComment, setPostingComment] = useState(false);
+  const [deletingCommentId, setDeletingCommentId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isDbPlaylist) {
+      setComments([]);
+      setCommentsLoading(false);
+      setCommentsError('');
+      return;
+    }
+
+    const controller = new AbortController();
+    setCommentsLoading(true);
+    setCommentsError('');
+
+    async function loadComments() {
+      try {
+        const response = await fetch(`/api/playlists/${encodeURIComponent(activeId)}/comments`, {
+          signal: controller.signal,
+          cache: 'no-store',
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || 'Could not load comments. Please refresh to try again.');
+        }
+        setComments(Array.isArray(data.comments) ? data.comments : []);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setCommentsError(
+            error instanceof Error ? error.message : 'Could not load comments. Please refresh to try again.',
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setCommentsLoading(false);
+        }
+      }
+    }
+
+    void loadComments();
+    return () => controller.abort();
+  }, [activeId, isDbPlaylist, session?.user?.email]);
+
+  const handlePostComment = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setCommentActionError('');
+    setCommentStatus('');
+
+    const trimmed = commentNote.trim();
+    if (!trimmed) {
+      setCommentActionError('Please enter a comment before posting.');
+      return;
+    }
+    if (trimmed.length > MAX_COMMENT_LENGTH) {
+      setCommentActionError(`Comments must be ${MAX_COMMENT_LENGTH} characters or fewer.`);
+      return;
+    }
+    if (!isDbPlaylist || postingComment) return;
+
+    setPostingComment(true);
+    try {
+      const response = await fetch(`/api/playlists/${encodeURIComponent(activeId)}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note: trimmed }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || 'Could not post your comment. Please try again.');
+      }
+      if (data.comment) {
+        setComments((prev) => [...prev, data.comment]);
+      }
+      setCommentNote('');
+      setCommentStatus('Comment posted.');
+    } catch (error) {
+      setCommentActionError(
+        error instanceof Error ? error.message : 'Could not post your comment. Please try again.',
+      );
+    } finally {
+      setPostingComment(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: number) => {
+    if (!isDbPlaylist || deletingCommentId !== null) return;
+    setDeletingCommentId(commentId);
+    setCommentActionError('');
+    setCommentStatus('');
+    try {
+      const response = await fetch(`/api/playlists/${encodeURIComponent(activeId)}/comments`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ commentId }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || 'Could not delete your comment. Please try again.');
+      }
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+      setCommentStatus('Comment deleted.');
+    } catch (error) {
+      setCommentActionError(
+        error instanceof Error ? error.message : 'Could not delete your comment. Please try again.',
+      );
+    } finally {
+      setDeletingCommentId(null);
+    }
+  };
+
   const playlistTitle = activePlaylist ? getPlaylistTitle(activePlaylist) : 'Playlist Details';
   const playlistCategory =
     (activePlaylist && 'category' in activePlaylist && activePlaylist.category) || 'Campus Mix';
@@ -670,6 +804,158 @@ export default function PlaylistDetails({
               </p>
               {query && <button onClick={() => setQuery('')}>Clear search</button>}
             </div>
+          )}
+        </section>
+
+        {/* Discussion Section (Authenticated playlist comments) */}
+        <section className="playlist-section saved-section mt-5" aria-labelledby="discussion-heading">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">COMMUNITY DISCUSSION</p>
+              <h2 id="discussion-heading">
+                Discussion <span className="count-badge">{comments.length}</span>
+              </h2>
+              <p>Share your thoughts on this playlist with other campus listeners.</p>
+            </div>
+          </div>
+
+          {sessionStatus === 'loading' ? (
+            <p className="muted" role="status">Checking your sign-in status…</p>
+          ) : !session?.user ? (
+            <div className="empty-library mb-4" style={{ padding: '28px', textAlign: 'left' }}>
+              <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                  <h3 style={{ fontSize: '18px', marginBottom: '4px' }}>Join the discussion</h3>
+                  <p className="mb-0">Sign in to post a comment on this playlist.</p>
+                </div>
+                <Link
+                  className="primary-music-button"
+                  href={`/auth/signin?callbackUrl=${encodeURIComponent(`/playlist-details?playlist=${activeId}`)}`}
+                >
+                  Sign in to comment <ArrowRight />
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <Form onSubmit={handlePostComment} className="mb-4" noValidate>
+              <Form.Group controlId="playlist-comment-input">
+                <Form.Label className="fw-semibold" style={{ fontSize: '12px' }}>
+                  Add a comment as {session.user.name || session.user.email}
+                </Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={3}
+                  maxLength={MAX_COMMENT_LENGTH + 50}
+                  placeholder="Share a favorite track, mood, or thought on this mix…"
+                  value={commentNote}
+                  onChange={(e) => {
+                    setCommentNote(e.target.value);
+                    if (commentActionError) setCommentActionError('');
+                  }}
+                  disabled={postingComment || !isDbPlaylist}
+                  style={{ background: '#fffef9', borderColor: '#dfe3d7', color: '#173c30' }}
+                />
+              </Form.Group>
+              <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
+                <span
+                  className={commentNote.trim().length > MAX_COMMENT_LENGTH ? 'text-danger' : 'muted'}
+                  style={{ fontSize: '11px' }}
+                >
+                  {commentNote.trim().length} / {MAX_COMMENT_LENGTH} characters
+                </span>
+                <Button
+                  type="submit"
+                  className="primary-music-button"
+                  disabled={postingComment || !isDbPlaylist}
+                >
+                  <Send size={14} /> {postingComment ? 'Posting…' : 'Post Comment'}
+                </Button>
+              </div>
+            </Form>
+          )}
+
+          {commentActionError && (
+            <p className="text-danger mb-3" role="alert" style={{ fontSize: '13px', fontWeight: 600 }}>
+              {commentActionError}
+            </p>
+          )}
+
+          {commentStatus && (
+            <p className="mb-3" role="status" style={{ color: '#274b36', fontSize: '13px', fontWeight: 600 }}>
+              {commentStatus}
+            </p>
+          )}
+
+          {commentsLoading ? (
+            <p className="muted" role="status">Loading comments…</p>
+          ) : commentsError ? (
+            <div className="empty-library" role="alert">
+              <ChatLeftText />
+              <h3>Could not load comments</h3>
+              <p>{commentsError}</p>
+            </div>
+          ) : comments.length === 0 ? (
+            <div className="empty-library">
+              <ChatLeftText />
+              <h3>No comments yet</h3>
+              <p>Be the first to start the discussion on this playlist.</p>
+            </div>
+          ) : (
+            <ul className="list-unstyled d-flex flex-column gap-3 m-0" aria-label="Playlist comments">
+              {comments.map((comment) => (
+                <li
+                  key={comment.id}
+                  style={{
+                    background: '#fffef9',
+                    border: '1px solid #dfe3d7',
+                    borderRadius: '7px',
+                    padding: '16px 20px',
+                  }}
+                >
+                  <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                    <div>
+                      {comment.authorUsername ? (
+                        <Link
+                          className="creator-profile-link fw-bold"
+                          href={`/profiles/${encodeURIComponent(comment.authorUsername)}`}
+                        >
+                          {comment.authorName}
+                        </Link>
+                      ) : (
+                        <strong style={{ color: '#173c30' }}>{comment.authorName}</strong>
+                      )}
+                      {comment.authorUsername && (
+                        <span className="muted ms-2" style={{ fontSize: '12px' }}>
+                          @{comment.authorUsername}
+                        </span>
+                      )}
+                      <span className="muted ms-2" style={{ fontSize: '11px' }}>
+                        · {new Date(comment.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </span>
+                    </div>
+
+                    {comment.canDelete && (
+                      <button
+                        type="button"
+                        className="text-music-link text-danger"
+                        onClick={() => handleDeleteComment(comment.id)}
+                        disabled={deletingCommentId === comment.id}
+                        aria-label={`Delete comment by ${comment.authorName}`}
+                        style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '12px' }}
+                      >
+                        <Trash size={13} /> {deletingCommentId === comment.id ? 'Deleting…' : 'Delete'}
+                      </button>
+                    )}
+                  </div>
+                  <p
+                    className="mb-0 mt-2"
+                    style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#173c30', fontSize: '14px' }}
+                  >
+                    {comment.note}
+                  </p>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 
