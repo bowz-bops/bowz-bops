@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const appUrl = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
 
@@ -69,12 +69,48 @@ export class LandingPage extends AppPage {
 }
 export class DiscoverPage extends AppPage {
   constructor(page: Page) { super(page, '/discover'); }
+  get navLink() { return this.page.locator('.music-navbar').getByRole('link', { name: 'Discover', exact: true }); }
+  get heading() { return this.page.getByRole('heading', { level: 1, name: /Discover\s+Playlists/i }); }
+  get heroHeading() { return this.page.getByRole('heading', { name: /Find the sound for/i }); }
   get search() { return this.page.getByLabel('Search playlists across all categories'); }
   get categories() { return this.page.getByRole('navigation', { name: 'Jump to category section' }); }
+  get dialog() { return this.page.getByRole('dialog'); }
+  section(category: string) { return this.page.locator(`#category-${category.toLowerCase()}`); }
+  cards(category: string) { return this.section(category).locator('article.playlist-card'); }
+  cardByTitle(title: string) { return this.page.locator('article.playlist-card').filter({ has: this.page.getByRole('heading', { name: title, exact: true }) }); }
+  async clearSearch() { await this.page.locator('.library-toolbar').getByRole('button', { name: 'Clear search filter', exact: true }).click(); }
+  async expandCategory(category: string, count: number) { await this.section(category).getByRole('button', { name: `Expand all ${count} playlists` }).click(); }
+  async collapseCategory(category: string) { await this.section(category).getByRole('button', { name: `Show fewer ${category} playlists` }).click(); }
+  async openView(card: Locator) { await card.getByRole('button', { name: 'View', exact: true }).click(); }
+  async openShare(card: Locator) { await card.getByRole('button', { name: 'Share', exact: true }).click(); }
+  async closeDialog() { await this.dialog.locator('.modal-footer').getByRole('button', { name: 'Close', exact: true }).click(); }
 }
 export class PlaylistDetailsPage extends AppPage {
-  constructor(page: Page, id?: number) { super(page, `/playlist-details${id ? `?playlist=${id}` : ''}`); }
-  get songTitles() { return this.page.locator('.chart-table tbody tr .table-playlist strong'); }
+  constructor(page: Page, id?: number | string) { super(page, `/playlist-details${id !== undefined ? `?playlist=${encodeURIComponent(String(id))}` : ''}`); }
+  get heading() { return this.page.getByRole('heading', { level: 1 }); }
+  get songRows() { return this.page.locator('.chart-table tbody tr'); }
+  get songTitles() { return this.songRows.locator('.table-playlist strong'); }
+  get songArtists() { return this.songRows.locator('.table-playlist span span'); }
+  get songDurations() { return this.songRows.locator('td.songs-column'); }
+  get searchInput() { return this.page.getByLabel('Search songs in playlist'); }
+  get sortSelect() { return this.page.getByLabel('Sort songs in playlist'); }
+  get likeButton() { return this.page.getByRole('button', { name: /^(Like|Unlike) playlist$/ }); }
+  get discussionSection() { return this.page.getByRole('region', { name: /Discussion/i }); }
+  get commentInput() { return this.discussionSection.getByLabel(/Add a comment/i); }
+  get postCommentButton() { return this.discussionSection.getByRole('button', { name: 'Post Comment', exact: true }); }
+  get commentList() { return this.discussionSection.getByRole('list', { name: 'Playlist comments', exact: true }); }
+  get commentItems() { return this.commentList.getByRole('listitem'); }
+  get commentError() { return this.discussionSection.getByRole('alert'); }
+  get commentStatus() { return this.discussionSection.getByRole('status'); }
+  get signInToCommentLink() { return this.discussionSection.getByRole('link', { name: /Sign in to comment/i }); }
+  async clearSongSearch() { await this.page.getByRole('button', { name: 'Clear search', exact: true }).click(); }
+  async postComment(note: string) {
+    await this.commentInput.fill(note);
+    await this.postCommentButton.click();
+  }
+  async deleteComment(authorName: string, index = 0) {
+    await this.commentItems.nth(index).getByRole('button', { name: `Delete comment by ${authorName}` }).click();
+  }
 }
 export class LeaderboardPage extends AppPage {
   constructor(page: Page) { super(page, '/leaderboard'); }
