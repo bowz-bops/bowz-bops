@@ -40,8 +40,11 @@ export class PlaylistFormPage extends AppPage {
 
 export class ProfilePage extends AppPage {
   constructor(page: Page) { super(page, '/my-playlists'); }
-  get editor() { return this.page.getByRole('dialog'); }
-  async edit() { await this.page.getByRole('button', { name: 'Edit Profile', exact: true }).click(); }
+  get editor() { return this.page.getByRole('form', { name: 'Edit profile', exact: true }); }
+  async edit() {
+    await this.page.getByRole('link', { name: 'Edit Profile', exact: true }).click();
+    await expect(this.page).toHaveURL(/\/edit-profile$/);
+  }
   async save() { await this.editor.getByRole('button', { name: 'Save Changes' }).click(); }
 }
 
@@ -85,4 +88,26 @@ export class LibraryPage extends AppPage {
 }
 export class PublicProfilePage extends AppPage {
   constructor(page: Page, username: string) { super(page, `/profiles/${encodeURIComponent(username)}`); }
+  get banner() { return this.page.locator('header.profile-banner'); }
+}
+
+/** All profile UI actions used by the M3 acceptance scenarios. */
+export class ProfileEditor extends ProfilePage {
+  field(name: string) { return this.editor.getByLabel(name, { exact: true }); }
+  async fillDetails(fields: Record<string, string>) {
+    for (const [name, value] of Object.entries(fields)) await this.field(name).fill(value);
+  }
+  async upload(kind: 'cover' | 'picture', buffer: Buffer, mimeType = 'image/png', name = 'profile.png') {
+    await this.field(kind === 'cover' ? 'Profile cover' : 'Profile picture').setInputFiles({ buffer, mimeType, name });
+    if (['image/png', 'image/jpeg', 'image/webp'].includes(mimeType)) await expect(this.editor.getByRole('img', { name: kind === 'cover' ? 'Profile cover preview' : 'Profile picture preview' })).toBeVisible();
+  }
+  async addSong(title: string, artist: string, link: string, explanation: string) {
+    await this.editor.getByRole('button', { name: 'Add a meaningful song', exact: true }).click();
+    const count = await this.editor.getByRole('group', { name: /^Life song \d$/ }).count();
+    await this.fillDetails({ [`Song title ${count}`]: title, [`Artist ${count}`]: artist, [`Spotify track link ${count}`]: link, [`Why this song ${count}`]: explanation });
+  }
+  async removeCover() { await this.editor.getByRole('button', { name: 'Remove cover', exact: true }).click(); }
+  async removeSong(index: number) { await this.editor.getByRole('button', { name: `Remove life song ${index}`, exact: true }).click(); }
+  async moveSongUp(index: number) { await this.editor.getByRole('button', { name: `Move life song ${index} up`, exact: true }).click(); }
+  async saveAndClose() { await this.save(); await expect(this.page).toHaveURL(/\/my-playlists$/); }
 }

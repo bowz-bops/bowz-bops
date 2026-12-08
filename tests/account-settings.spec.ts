@@ -2,7 +2,7 @@ import { test, expect, login, baseUrl } from './library-fixtures';
 import { ChangePasswordPage, SignInPage, openAppPage } from './pages/app-pages';
 import bcrypt from 'bcrypt';
 
-test('password change rejects incorrect current password, saves a legal password and permits reauthentication', async ({ page, library }) => {
+test('password change rejects incorrect current password, saves a legal password and permits reauthentication', async ({ page, library, browser }) => {
   await login(page, library.email);
   const passwordPage = new ChangePasswordPage(page);
   await passwordPage.open();
@@ -15,9 +15,12 @@ test('password change rejects incorrect current password, saves a legal password
   await page.context().clearCookies();
   await new SignInPage(page).signIn(library.email, 'ChangedPassword123!');
   await expect(page).toHaveURL(`${baseUrl}/my-playlists`);
-  await page.context().clearCookies();
-  await openAppPage(page, `${baseUrl}/auth/change-password`);
-  await expect(page.getByRole('link', { name: 'Sign in to change your password' })).toBeVisible();
+  const guest = await browser.newContext();
+  try {
+    const guestPage = await guest.newPage();
+    await openAppPage(guestPage, `${baseUrl}/auth/change-password`);
+    await expect(guestPage.getByRole('link', { name: 'Sign in to change your password' })).toBeVisible();
+  } finally { await guest.close(); }
 });
 
 test('removed starter routes and navigation are unavailable to regular users and administrators', async ({ page, library }) => {
