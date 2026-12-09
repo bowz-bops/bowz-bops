@@ -289,10 +289,9 @@ export default function PlaylistDetails({
   const activeId = activePlaylist ? getPlaylistId(activePlaylist) : 'none';
   const isDbPlaylist = /^[1-9]\d*$/.test(activeId);
   const { data: session, status: sessionStatus } = useSession();
-  const commentRequestKey = isDbPlaylist ? `${activeId}:${session?.user?.email || ''}` : null;
 
   const [comments, setComments] = useState<PlaylistComment[]>([]);
-  const [loadedCommentKey, setLoadedCommentKey] = useState<string | null>(null);
+  const [commentsLoading, setCommentsLoading] = useState(isDbPlaylist);
   const [commentsError, setCommentsError] = useState('');
   const [commentNote, setCommentNote] = useState('');
   const [commentActionError, setCommentActionError] = useState('');
@@ -300,14 +299,17 @@ export default function PlaylistDetails({
   const [postingComment, setPostingComment] = useState(false);
   const [deletingCommentId, setDeletingCommentId] = useState<number | null>(null);
 
-  const visibleComments = isDbPlaylist ? comments : [];
-  const commentsLoading = Boolean(commentRequestKey) && loadedCommentKey !== commentRequestKey;
-  const visibleCommentsError = isDbPlaylist ? commentsError : '';
-
   useEffect(() => {
-    if (!commentRequestKey) return;
+    if (!isDbPlaylist) {
+      setComments([]);
+      setCommentsLoading(false);
+      setCommentsError('');
+      return;
+    }
 
     const controller = new AbortController();
+    setCommentsLoading(true);
+    setCommentsError('');
 
     async function loadComments() {
       try {
@@ -320,7 +322,6 @@ export default function PlaylistDetails({
           throw new Error(data.error || 'Could not load comments. Please refresh to try again.');
         }
         setComments(Array.isArray(data.comments) ? data.comments : []);
-        setCommentsError('');
       } catch (error) {
         if (!controller.signal.aborted) {
           setCommentsError(
@@ -329,14 +330,14 @@ export default function PlaylistDetails({
         }
       } finally {
         if (!controller.signal.aborted) {
-          setLoadedCommentKey(commentRequestKey);
+          setCommentsLoading(false);
         }
       }
     }
 
     void loadComments();
     return () => controller.abort();
-  }, [activeId, commentRequestKey]);
+  }, [activeId, isDbPlaylist, session?.user?.email]);
 
   const handlePostComment = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -812,7 +813,7 @@ export default function PlaylistDetails({
             <div>
               <p className="eyebrow">COMMUNITY DISCUSSION</p>
               <h2 id="discussion-heading">
-                Discussion <span className="count-badge">{visibleComments.length}</span>
+                Discussion <span className="count-badge">{comments.length}</span>
               </h2>
               <p>Share your thoughts on this playlist with other campus listeners.</p>
             </div>
@@ -887,13 +888,13 @@ export default function PlaylistDetails({
 
           {commentsLoading ? (
             <p className="muted" role="status">Loading comments…</p>
-          ) : visibleCommentsError ? (
+          ) : commentsError ? (
             <div className="empty-library" role="alert">
               <ChatLeftText />
               <h3>Could not load comments</h3>
-              <p>{visibleCommentsError}</p>
+              <p>{commentsError}</p>
             </div>
-          ) : visibleComments.length === 0 ? (
+          ) : comments.length === 0 ? (
             <div className="empty-library">
               <ChatLeftText />
               <h3>No comments yet</h3>
@@ -901,7 +902,7 @@ export default function PlaylistDetails({
             </div>
           ) : (
             <ul className="list-unstyled d-flex flex-column gap-3 m-0" aria-label="Playlist comments">
-              {visibleComments.map((comment) => (
+              {comments.map((comment) => (
                 <li
                   key={comment.id}
                   style={{
