@@ -62,7 +62,10 @@ test('library is owned by the session, searchable, sorted and linked to the sele
   await page.getByLabel('Search your playlists').fill('throwbacks');
   await expect(mine.locator('.playlist-card h3')).toHaveText(['My test mix']);
   await mine.getByRole('button', { name: 'Edit', exact: true }).click();
-  await expect(page).toHaveURL(`${baseUrl}/edit-playlist?playlist=${data.ownId}`);
+  await expect(page).toHaveURL((url) =>
+    url.origin === new URL(baseUrl).origin &&
+    url.pathname === '/edit-playlist' &&
+    url.searchParams.get('playlist') === String(data.ownId));
 });
 
 test('save, unsave, undo, refresh and another account remain independent', async ({ page, browser, library }) => {
