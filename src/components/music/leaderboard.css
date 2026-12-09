@@ -427,6 +427,37 @@
   font-size: 10px;
 }
 
+.custom-cover-small {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  max-width: 46px;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.custom-cover-small img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.custom-cover-small .art-title {
+  top: 8px;
+  left: 5px;
+  font-size: 10px;
+  letter-spacing: -.5px;
+  color: white;
+  -webkit-text-stroke: 1px #26352c;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+}
+
 .like-control {
   display: inline-flex;
   align-items: center;
