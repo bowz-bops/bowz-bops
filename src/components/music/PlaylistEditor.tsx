@@ -64,21 +64,42 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
     }
     void load(); return () => controller.abort();
   }, [edit]);
-function chooseCover(event: React.ChangeEvent<HTMLInputElement>) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
-  if (!file) return;
+
+
+async function chooseCover(event: React.ChangeEvent<HTMLInputElement>) {
+  const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
   const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
   if (!allowedTypes.includes(file.type)) { setError('Please choose a JPEG, PNG, or WebP image.'); return; }
-  if (file.size > 1024 * 1024) { setError('Your playlist cover must be 1 MB or smaller.'); return; }
+  if (file.size > 10 * 1024 * 1024) { setError('Your playlist cover must be 10 MB or smaller.'); return; }
+  try {
+    const imageUrl = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error('Could not read image.')); image.src = imageUrl;
+      });
+      if (image.width < 300 || image.height < 300) { throw new Error('Your image must be at least 300 × 300 pixels.'); }
+      if (image.width * image.height > 16_000_000) { throw new Error('Your image is too large. Please choose a smaller image.'); }
 
-  const reader = new FileReader();
-  reader.onload = () => {
-    if (typeof reader.result !== 'string') { setError('We could not read that image. Please try another one.'); return; }
-    setCoverImage(reader.result); setError(''); setAnnouncement('Playlist cover selected. Finish to save it.'); };
-  reader.onerror = () => { setError('We could not read that image. Please try another one.'); };
-  reader.readAsDataURL(file);
+      const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 1200;
+      const context = canvas.getContext('2d');
+      if (!context) { throw new Error('Image processing failed. Please try another image.'); }
+      const scale = Math.max( 1200 / image.width, 1200 / image.height );
+      const width = image.width * scale; const height = image.height * scale;
+      context.drawImage( image, (1200 - width) / 2, (1200 - height) / 2, width, height );
+      const compressedImage = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob( (blob) => { if (blob) resolve(blob); else reject(new Error('Image compression failed.')); }, 'image/webp', 0.82 ); });
+      if (compressedImage.size > 300 * 1024) { throw new Error( 'This image is too complex to compress. Please choose another image.' ); }
+      const reader = new FileReader();
+      const result = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+          if (typeof reader.result === 'string') resolve(reader.result);
+          else reject(new Error('We could not read that image.')); };
+        reader.onerror = () => reject(new Error('We could not read that image.'));
+        reader.readAsDataURL(compressedImage);  });
+      setCoverImage(result); setError(''); setAnnouncement('Playlist cover selected. Finish to save it.'); } finally { URL.revokeObjectURL(imageUrl); }
+  } catch (error) { setError( error instanceof Error ? error.message : 'We could not process that image. Please try another one.' ); }
 }
+
   function addSong() {
     try {
       validateSong(song);
