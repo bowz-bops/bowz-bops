@@ -158,7 +158,7 @@ test('Discussion shows signed-out/empty states, validates input, persists attrib
       })).status(),
     ).toBe(403);
     expect(
-      (await otherPage.request.post(`${baseUrl}/api/playlists/${library.privateId}/comments`, {
+      (await page.request.post(`${baseUrl}/api/playlists/${library.privateId}/comments`, {
         data: { note: 'Sneaky comment' },
       })).status(),
     ).toBe(404);
