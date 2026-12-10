@@ -2,7 +2,7 @@
 import 'server-only';
 import sharp from 'sharp';
 
-export const MAX_PLAYLIST_COVER_BYTES = 1 * 1024 * 1024;
+export const MAX_PLAYLIST_COVER_BYTES = 10 * 1024 * 1024;
 const MAX_OUTPUT_BYTES = 300 * 1024;
 const MIN_DIMENSION = 300;
 const MAX_PIXELS = 16_000_000;
@@ -37,7 +37,7 @@ export async function normalizePlaylistCover(
   }
 
   if (!bytes.length || bytes.length > MAX_PLAYLIST_COVER_BYTES) {
-    throw new Error('Playlist covers must be 1 MB or smaller.');
+    throw new Error('Playlist covers must be 10 MB or smaller.');
   }
 
   let image: sharp.Sharp;
