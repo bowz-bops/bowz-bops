@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { LibraryPage } from './pages/app-pages';
 import { openAppPage } from './pages/app-pages';
 import { test, expect, baseUrl, login } from './library-fixtures';
@@ -134,4 +135,37 @@ test('private playlists and unauthenticated writes are blocked', async ({ page, 
   expect((await page.request.put(`${baseUrl}/api/library/saved`, { data: { playlistId: String(library.privateId) } })).status()).toBe(404);
   const privateResponse = await page.request.get(`${baseUrl}/api/library?playlist=${library.privateId}`);
   expect((await privateResponse.json()).selected).toBeNull();
+});
+
+test('uploads a large cover, reports invalid files, and keeps the cover after reload', async ({ page, library }) => {
+  const title = `Large cover ${library.username}`;
+  const png = await sharp({
+    create: { width: 720, height: 720, channels: 3, background: '#29765d' },
+  }).png({ compressionLevel: 0 }).toBuffer();
+  expect(png.byteLength).toBeGreaterThan(1024 * 1024);
+
+  await login(page, library.email);
+  await openAppPage(page, `${baseUrl}/create-playlist`);
+  await page.getByLabel('Name', { exact: true }).fill(title);
+  await page.getByLabel('Song Name', { exact: true }).fill('Campus song');
+  await page.getByLabel('Artist', { exact: true }).fill('Campus artist');
+  await page.getByLabel('Spotify track link', { exact: true }).fill('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
+  await page.getByRole('button', { name: 'Add song to list', exact: true }).click();
+
+  const input = page.getByLabel('Choose playlist cover image');
+  await input.setInputFiles({ name: 'invalid.txt', mimeType: 'text/plain', buffer: Buffer.from('invalid') });
+  await expect(page.locator('main form').getByRole('alert')).toHaveText('Please choose a JPEG, PNG, or WebP image.');
+  await input.setInputFiles({ name: 'large.png', mimeType: 'image/png', buffer: png });
+  await expect(page.getByRole('img', { name: `${title} cover`, exact: true })).toBeVisible();
+  await expect(page.locator('main form').getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await expect(new LibraryPage(page).dialog).toContainText(title);
+  await page.reload();
+
+  const playlist = await library.db.playlist.findFirstOrThrow({
+    where: { owner: library.email, name: title },
+  });
+  expect(playlist.coverImage).toMatch(/^data:image\/webp;base64,/);
+  await openAppPage(page, `${baseUrl}/edit-playlist?playlist=${playlist.id}`);
+  await expect(page.getByRole('img', { name: `${title} cover`, exact: true })).toHaveAttribute('src', playlist.coverImage!);
 });
