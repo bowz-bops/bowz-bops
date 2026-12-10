@@ -1,5 +1,7 @@
 'use client';
 
+import { loadUploadImage } from '@/lib/browser-image';
+import { spotifyTrackUrl } from '@/lib/spotify-links';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -22,6 +24,9 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
   const [draft, setDraft] = useState<Draft>(blankPlaylist);
   const original = useRef<Draft>(blankPlaylist());
   const [song, setSong] = useState<SongDraft>(blankSong);
+  const [lookingUpSong, setLookingUpSong] = useState(false);
+  const [lookupMessage, setLookupMessage] = useState('');
+  const songRevision = useRef(0);
   const [id, setId] = useState<number | null>(null);
   const [loading, setLoading] = useState(edit);
   const [loadError, setLoadError] = useState('');
@@ -73,17 +78,19 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
   }
 
   async function chooseCover(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
 
     const request = ++coverRequest.current;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      input.value = '';
       setProcessingCover(false);
       setError('Please choose a JPEG, PNG, or WebP image.');
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
+      input.value = '';
       setProcessingCover(false);
       setError('Your playlist cover must be 10 MB or smaller.');
       return;
@@ -91,12 +98,8 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
 
     setError('');
     setProcessingCover(true);
-    let imageUrl: string | undefined;
     try {
-      imageUrl = URL.createObjectURL(file);
-      const image = new Image();
-      image.src = imageUrl;
-      await image.decode();
+      const image = await loadUploadImage(file);
       if (request !== coverRequest.current) return;
       if (image.naturalWidth < 300 || image.naturalHeight < 300) {
         throw new Error('Your image must be at least 300 × 300 pixels.');
@@ -146,8 +149,43 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
         setError(error instanceof Error ? error.message : 'We could not process that image. Please try another one.');
       }
     } finally {
-      if (imageUrl) URL.revokeObjectURL(imageUrl);
+      if (input.files?.[0] === file) input.value = '';
       if (request === coverRequest.current) setProcessingCover(false);
+    }
+  }
+
+  function clearSong() {
+    songRevision.current += 1;
+    setSong(blankSong());
+    setLookupMessage('');
+  }
+
+  async function lookupSong() {
+    const link = spotifyTrackUrl(song.link);
+    if (!link) {
+      setLookupMessage('Paste a valid Spotify track link first.');
+      return;
+    }
+    const revision = songRevision.current;
+    setLookingUpSong(true);
+    setLookupMessage('');
+    try {
+      const response = await fetch(`/api/spotify/track?url=${encodeURIComponent(link)}`);
+      if (!response.ok) throw new Error('Lookup unavailable');
+      const track = await response.json();
+      if (songRevision.current !== revision) return;
+      setSong((current) => spotifyTrackUrl(current.link) === link ? ({
+        ...current,
+        name: current.name || track.name || '',
+        artist: current.artist || track.artist || '',
+        year: current.year || track.year || '',
+        duration: current.duration || track.duration || '',
+      }) : current);
+      setLookupMessage(track.artist || song.artist ? 'Spotify details added. You can edit them before adding the song.' : 'Spotify title added. Fill in the artist to continue.');
+    } catch {
+      if (songRevision.current === revision) setLookupMessage('Spotify details are unavailable. Enter them manually to continue.');
+    } finally {
+      setLookingUpSong(false);
     }
   }
 
@@ -156,7 +194,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
       validateSong(song);
       if (draft.songs.length >= 200) throw new Error('A playlist can contain up to 200 songs.');
       setDraft((p) => ({ ...p, songs: [...p.songs, { ...song, key: crypto.randomUUID() }] }));
-      setSong(blankSong()); setError(''); setAnnouncement(`Added ${song.name}.`);
+      clearSong(); setError(''); setAnnouncement(`Added ${song.name}.`);
     } catch (e) { setError(e instanceof Error ? e.message : 'Check the song fields.'); }
   }
   function move(from: number, to: number) {
@@ -371,8 +409,15 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
 </Row>
           <Card className="mb-4 shadow-sm p-3"><Card.Body>
             <h2 className="h3">Add Song</h2>
-            {fields(song, (key, value) => setSong({ ...song, [key]: value }), 'add')}
-            <div className="d-flex gap-2 mt-3"><Button type="button" onClick={addSong} aria-label="Add song to list">Add song to list</Button><Button variant="light" type="button" onClick={() => setSong(blankSong())}>Clear song fields</Button></div>
+            {fields(song, (key, value) => {
+              if (key === 'link') setLookupMessage('');
+              setSong((current) => ({ ...current, [key]: value }));
+            }, 'add')}
+            <Button type="button" variant="outline-secondary" className="mt-2" disabled={lookingUpSong} onClick={lookupSong}>
+              {lookingUpSong ? 'Looking up Spotify track…' : 'Fill from Spotify'}
+            </Button>
+            {lookupMessage && <p className="mt-2 mb-0" role="status">{lookupMessage}</p>}
+            <div className="d-flex gap-2 mt-3"><Button type="button" onClick={addSong} aria-label="Add song to list">Add song to list</Button><Button variant="light" type="button" onClick={clearSong}>Clear song fields</Button></div>
           </Card.Body></Card>
           <section aria-labelledby="playlist-tracks-heading">
             <h2 id="playlist-tracks-heading">Playlist Tracks ({draft.songs.length})</h2>
@@ -407,7 +452,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
             <Button type="submit" className="primary-music-button" disabled={processingCover}>
               {processingCover ? 'Processing cover…' : busy ? 'Saving…' : 'Finish'}
             </Button>
-            <Button variant="light" type="button" onClick={() => { cancelCoverProcessing(); setDraft(original.current); setCoverImage(originalCoverImage.current); setSong(blankSong()); setPreview(null); setError(''); setAnnouncement('Playlist reset.'); }}>Reset</Button>
+            <Button variant="light" type="button" onClick={() => { cancelCoverProcessing(); setDraft(original.current); setCoverImage(originalCoverImage.current); clearSong(); setPreview(null); setError(''); setAnnouncement('Playlist reset.'); }}>Reset</Button>
           </div>
         </fieldset>
       </Form>}

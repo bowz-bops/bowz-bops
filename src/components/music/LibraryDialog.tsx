@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Button, Modal } from 'react-bootstrap';
+import { spotifyTrackUrl } from '@/lib/spotify-links';
 import type { LibraryPlaylist } from '@/lib/library-types';
 
 // Fisher–Yates shuffles a copy. Track IDs distinguish repeated song titles.
@@ -17,6 +18,7 @@ export function shuffleTracks<T>(tracks: readonly T[]): T[] {
 export default function LibraryDialog({ playlist, saved, onSave, onClose, busy, error }: { playlist: LibraryPlaylist; saved: boolean; onSave: () => void; onClose: () => void; busy: boolean; error: string }) {
   const [tracks, setTracks] = useState(playlist.songs);
   const [shuffled, setShuffled] = useState(false);
+  const [previewId, setPreviewId] = useState<number | null>(null);
   const safeLink = (link: string) => {
     try { const url = new URL(link); return ['https:', 'http:'].includes(url.protocol) ? url.href : null; } catch { return null; }
   };
@@ -33,7 +35,30 @@ export default function LibraryDialog({ playlist, saved, onSave, onClose, busy, 
       </div>
       <p className="demo-note" role="status">{shuffled ? 'Shuffled for this view. ' : ''}Shuffle changes the list here, not the saved song order or Spotify playback.</p>
       {!tracks.length && <p>This playlist has no songs yet.</p>}
-      <ol className="track-list">{tracks.map((song) => <li key={song.id} data-track-id={song.id}><div><strong>{song.title}</strong><span>{song.artist}</span></div><span>{song.duration}</span>{safeLink(song.link) && <a href={safeLink(song.link)!} target="_blank" rel="noopener noreferrer" aria-label={`Open ${song.title}`}>Open song</a>}</li>)}</ol>
+      <ol className="track-list library-track-list">
+        {tracks.map((song) => {
+          const spotify = spotifyTrackUrl(song.link);
+          const link = spotify || safeLink(song.link);
+          const active = previewId === song.id;
+          return <li key={song.id} data-track-id={song.id}>
+            <div className="library-track-row">
+              <div className="library-track-name"><strong>{song.title}</strong><span>{song.artist}</span></div>
+              <span>{song.duration}</span>
+              <div className="library-track-actions">
+                {spotify && <button type="button" className="btn btn-sm btn-outline-secondary" aria-expanded={active}
+                  aria-label={`${active ? 'Hide' : 'Preview'} ${song.title} on Spotify`}
+                  onClick={() => setPreviewId(active ? null : song.id)}>{active ? 'Hide preview' : 'Spotify preview'}</button>}
+                {link && <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open ${song.title}`}>
+                  {spotify ? 'Open in Spotify' : 'Open song'}
+                </a>}
+              </div>
+            </div>
+            {active && spotify && <iframe title={`Spotify preview for ${song.title}`}
+              src={spotify.replace('/track/', '/embed/track/')} width="100%" height="152"
+              className="library-track-player" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" />}
+          </li>;
+        })}
+      </ol>
     </Modal.Body>
   </Modal>;
 }
