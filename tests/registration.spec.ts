@@ -10,7 +10,7 @@ test('registration creates the linked profile, then sign-out and sign-in return 
   try {
     const registration = new RegistrationPage(page);
     await registration.open();
-    await registration.fill(email.toUpperCase(), username);
+    await registration.fill(email.toUpperCase(), username, password);
     await registration.submit();
     await expect(page).toHaveURL(`${baseUrl}/my-playlists`);
     await expect(page.getByRole('region', { name: 'Your profile' }).getByRole('heading', { name: 'New Student', exact: true })).toBeVisible();
@@ -41,11 +41,11 @@ test('duplicate username rolls back the User; duplicate email shows useful feedb
   try {
     const registration = new RegistrationPage(page);
     await registration.open();
-    await registration.fill(email, library.username);
+    await registration.fill(email, library.username, password);
     await registration.submit();
     await expect(registration.error).toContainText('username is already taken');
     expect(await library.db.user.findUnique({ where: { email } })).toBeNull();
-    await registration.fill(library.email.toUpperCase(), `${library.username}_free`);
+    await registration.fill(library.email.toUpperCase(), `${library.username}_free`, password);
     await registration.submit();
     await expect(registration.error).toContainText('email already exists');
     expect((await library.db.profile.findUniqueOrThrow({ where: { profileId: library.userId } })).username).toBe(library.username);
@@ -59,7 +59,7 @@ test('invalid registration inputs and password mismatch are explained and Reset 
   const email = `invalid-${randomUUID()}@example.test`;
   const registration = new RegistrationPage(page);
   await registration.open();
-  await registration.fill(email, 'bad username');
+  await registration.fill(email, 'bad username', password);
   await registration.field('Display Name').fill('');
   await registration.field('Password').fill('short');
   await registration.field('Confirm Password').fill('different');
