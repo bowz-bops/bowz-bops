@@ -16,7 +16,7 @@ test('landing page identifies the app and opens sign-in and registration', async
 });
 
 test('shared navigation opens public pages and the protected library requests sign-in', async ({ page }) => {
-  for (const [name, path] of [['Discover', '/discover'], ['Leaderboard', '/leaderboard']]) {
+  for (const [name, path] of [['Discover Music', '/discover'], ['Leaderboard', '/leaderboard']]) {
     await openAppPage(page, baseUrl);
     await page.locator('.music-navbar').getByRole('link', { name, exact: true }).click();
     await expect(page).toHaveURL(`${baseUrl}${path}`);

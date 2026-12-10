@@ -4,7 +4,7 @@ import { test, expect, baseUrl } from './discover-fixtures';
 
 test('navbar Discover link redirects to /discover and renders the Discover page', async ({ page }) => {
   await openAppPage(page, baseUrl);
-  const discoverNavLink = page.locator('.music-navbar').getByRole('link', { name: 'Discover', exact: true });
+  const discoverNavLink = page.locator('.music-navbar').getByRole('link', { name: 'Discover Music', exact: true });
   await expect(discoverNavLink).toBeVisible();
   await discoverNavLink.click();
 
