@@ -42,3 +42,7 @@ For details, please see http://ics-software-engineering.github.io/nextjs-applica
 The app will be available at [http://localhost:3000](http://localhost:3000).
 
 See the [template documentation](http://ics-software-engineering.github.io/nextjs-application-template/) for more details and walkthroughs.
+
+## Milestone 3
+
+Track remaining work and review completed issues on the [M3 project board](https://github.com/orgs/bowz-bops/projects/4/views/1). The [project documentation](https://bowz-bops.github.io/) includes the user guide, community feedback, and the current CI badge.
