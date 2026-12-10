@@ -31,6 +31,8 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
   const [announcement, setAnnouncement] = useState('');
   const dragged = useRef<string | null>(null);
   const coverInput = useRef<HTMLInputElement>(null);
+  const coverRequest = useRef(0);
+  const [processingCover, setProcessingCover] = useState(false);
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const originalCoverImage = useRef<string | null>(null);
   const [fallbackArtwork, setFallbackArtwork] = useState<{ art: string; caption: string; } | null>(null);
@@ -65,40 +67,89 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
     void load(); return () => controller.abort();
   }, [edit]);
 
+  function cancelCoverProcessing() {
+    coverRequest.current += 1;
+    setProcessingCover(false);
+  }
 
-async function chooseCover(event: React.ChangeEvent<HTMLInputElement>) {
-  const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
-  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-  if (!allowedTypes.includes(file.type)) { setError('Please choose a JPEG, PNG, or WebP image.'); return; }
-  if (file.size > 10 * 1024 * 1024) { setError('Your playlist cover must be 10 MB or smaller.'); return; }
-  try {
-    const imageUrl = URL.createObjectURL(file);
+  async function chooseCover(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    const request = ++coverRequest.current;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setProcessingCover(false);
+      setError('Please choose a JPEG, PNG, or WebP image.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setProcessingCover(false);
+      setError('Your playlist cover must be 10 MB or smaller.');
+      return;
+    }
+
+    setError('');
+    setProcessingCover(true);
+    let imageUrl: string | undefined;
     try {
+      imageUrl = URL.createObjectURL(file);
       const image = new Image();
-      await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error('Could not read image.')); image.src = imageUrl;
-      });
-      if (image.width < 300 || image.height < 300) { throw new Error('Your image must be at least 300 × 300 pixels.'); }
-      if (image.width * image.height > 16_000_000) { throw new Error('Your image is too large. Please choose a smaller image.'); }
+      image.src = imageUrl;
+      await image.decode();
+      if (request !== coverRequest.current) return;
+      if (image.naturalWidth < 300 || image.naturalHeight < 300) {
+        throw new Error('Your image must be at least 300 × 300 pixels.');
+      }
+      if (image.naturalWidth * image.naturalHeight > 16_000_000) {
+        throw new Error('Your image is too large. Please choose a smaller image.');
+      }
 
-      const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 1200;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 1200;
       const context = canvas.getContext('2d');
-      if (!context) { throw new Error('Image processing failed. Please try another image.'); }
-      const scale = Math.max( 1200 / image.width, 1200 / image.height );
-      const width = image.width * scale; const height = image.height * scale;
-      context.drawImage( image, (1200 - width) / 2, (1200 - height) / 2, width, height );
-      const compressedImage = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob( (blob) => { if (blob) resolve(blob); else reject(new Error('Image compression failed.')); }, 'image/webp', 0.82 ); });
-      if (compressedImage.size > 300 * 1024) { throw new Error( 'This image is too complex to compress. Please choose another image.' ); }
-      const reader = new FileReader();
+      if (!context) throw new Error('Image processing failed. Please try another image.');
+      const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+      const width = image.naturalWidth * scale;
+      const height = image.naturalHeight * scale;
+      context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+
+      let compressed: Blob | null = null;
+      for (const quality of [0.82, 0.65, 0.5]) {
+        let blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+        if (blob?.type === 'image/png' && blob.size > 300 * 1024) {
+          blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+        }
+        if (request !== coverRequest.current) return;
+        if (blob && blob.size <= 300 * 1024) {
+          compressed = blob;
+          break;
+        }
+      }
+      if (!compressed) throw new Error('This image is too complex to compress. Please choose another image.');
       const result = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
         reader.onload = () => {
           if (typeof reader.result === 'string') resolve(reader.result);
-          else reject(new Error('We could not read that image.')); };
+          else reject(new Error('We could not read that image.'));
+        };
         reader.onerror = () => reject(new Error('We could not read that image.'));
-        reader.readAsDataURL(compressedImage);  });
-      setCoverImage(result); setError(''); setAnnouncement('Playlist cover selected. Finish to save it.'); } finally { URL.revokeObjectURL(imageUrl); }
-  } catch (error) { setError( error instanceof Error ? error.message : 'We could not process that image. Please try another one.' ); }
-}
+        reader.readAsDataURL(compressed);
+      });
+      if (request !== coverRequest.current) return;
+
+      setCoverImage(result);
+      setAnnouncement('Playlist cover selected. Finish to save it.');
+    } catch (error) {
+      if (request === coverRequest.current) {
+        setError(error instanceof Error ? error.message : 'We could not process that image. Please try another one.');
+      }
+    } finally {
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+      if (request === coverRequest.current) setProcessingCover(false);
+    }
+  }
 
   function addSong() {
     try {
@@ -114,7 +165,9 @@ async function chooseCover(event: React.ChangeEvent<HTMLInputElement>) {
     setAnnouncement(`Moved ${draft.songs[from].name} to position ${to + 1}.`);
   }
   async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setError('');
+    event.preventDefault();
+    if (processingCover || busy) return;
+    setError('');
     try {
       if (Object.values(song).some((value) => value.trim())) throw new Error('Add the song you are entering to the track list, or clear its fields before finishing.');
       const payload = { ...validatePlaylist(draft), coverImage, };
@@ -230,6 +283,7 @@ async function chooseCover(event: React.ChangeEvent<HTMLInputElement>) {
         size="sm"
         className="mt-2"
         onClick={() => {
+          cancelCoverProcessing();
           setCoverImage(null);
           setError('');
           setAnnouncement('Custom cover removed. Generated artwork will be used.');
@@ -254,7 +308,7 @@ async function chooseCover(event: React.ChangeEvent<HTMLInputElement>) {
           type="button"
           variant="outline-danger"
           size="sm"
-          onClick={() => setCoverImage(null)}
+          onClick={() => { cancelCoverProcessing(); setCoverImage(null); }}
         >
           Remove
         </Button>
@@ -350,8 +404,10 @@ async function chooseCover(event: React.ChangeEvent<HTMLInputElement>) {
           {error && <p className="text-danger" role="alert">{error}</p>}
           <p className="visually-hidden" role="status">{announcement}</p>
           <div className="d-flex gap-3">
-            <Button type="submit" className="primary-music-button">{busy ? 'Saving…' : 'Finish'}</Button>
-            <Button variant="light" type="button" onClick={() => { setDraft(original.current); setCoverImage(originalCoverImage.current);setSong(blankSong()); setPreview(null); setError(''); setAnnouncement('Playlist reset.'); }}>Reset</Button>
+            <Button type="submit" className="primary-music-button" disabled={processingCover}>
+              {processingCover ? 'Processing cover…' : busy ? 'Saving…' : 'Finish'}
+            </Button>
+            <Button variant="light" type="button" onClick={() => { cancelCoverProcessing(); setDraft(original.current); setCoverImage(originalCoverImage.current); setSong(blankSong()); setPreview(null); setError(''); setAnnouncement('Playlist reset.'); }}>Reset</Button>
           </div>
         </fieldset>
       </Form>}
