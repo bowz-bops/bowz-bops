@@ -129,6 +129,20 @@ export class DiscoverPage extends AppPage {
   async openShare(card: Locator) { await card.getByRole('button', { name: 'Share', exact: true }).click(); }
   async closeDialog() { await this.dialog.locator('.modal-footer').getByRole('button', { name: 'Close', exact: true }).click(); }
 }
+export class DiscoverPeoplePage extends AppPage {
+  constructor(page: Page) { super(page, '/discover-people'); }
+  get filters() { return this.page.getByRole('search', { name: 'Filter students by artist and major' }); }
+  get artist() { return this.filters.getByRole('searchbox', { name: 'Search students by artist' }); }
+  get major() { return this.filters.getByRole('combobox', { name: 'Filter by major' }); }
+  get noMatches() { return this.page.getByRole('heading', { name: 'No matching students found' }); }
+  async search(artist: string, major: string) {
+    await this.artist.fill(artist);
+    await this.major.selectOption(major);
+    await this.filters.getByRole('button', { name: 'Search', exact: true }).click();
+  }
+  async openProfile(name: string) { await this.page.getByRole('link', { name, exact: true }).click(); }
+}
+
 export class PlaylistDetailsPage extends AppPage {
   constructor(page: Page, id?: number | string) { super(page, `/playlist-details${id !== undefined ? `?playlist=${encodeURIComponent(String(id))}` : ''}`); }
   get heading() { return this.page.getByRole('heading', { level: 1 }); }
