@@ -6,34 +6,43 @@ const spotify = 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC';
 test('Create validates Spotify links, saves ordered tracks and exposes the selected playlist in My Playlists', async ({ page, library }) => {
   await login(page, library.email);
   await openAppPage(page, `${baseUrl}/create-playlist`);
-  await new PlaylistFormPage(page, '').name.fill('Created campus mix');
-  await page.getByLabel('Category', { exact: true }).selectOption('Commuting');
-  await page.getByLabel('Song Name', { exact: true }).fill('First track');
-  await page.getByLabel('Artist', { exact: true }).fill('First artist');
-  await page.getByLabel('Spotify track link', { exact: true }).fill('https://youtube.com/watch?v=bad');
-  await page.getByRole('button', { name: 'Add song to list', exact: true }).click();
-  await expect(page.locator('form').getByRole('alert')).toContainText('valid Spotify track link');
-  await page.getByLabel('Spotify track link', { exact: true }).fill(spotify);
-  await page.getByLabel('Duration in seconds (optional)', { exact: true }).fill('185');
-  await page.getByRole('button', { name: 'Add song to list', exact: true }).click();
-  for (const title of ['Second track', 'Third track']) {
-    await page.getByLabel('Song Name', { exact: true }).fill(title);
-    await page.getByLabel('Artist', { exact: true }).fill('Another artist');
-    await page.getByLabel('Spotify track link', { exact: true }).fill(spotify);
-    await page.getByRole('button', { name: 'Add song to list', exact: true }).click();
+  const form = new PlaylistFormPage(page, '/create-playlist');
+  await form.name.fill('Created campus mix');
+  await expect(form.category.locator('option')).toHaveText([
+    'Studying', 'Commuting', 'Beach', 'Workout', 'Chill', 'Party', 'Throwbacks',
+  ]);
+  await form.category.selectOption('Commuting');
+  await form.visibility.selectOption('private');
+  const first = { name: 'First track', artist: 'First artist', link: spotify, duration: '185', year: '2024', genre: 'Indie' };
+  await form.fillSong({ ...first, name: '' });
+  await form.addSong();
+  await expect(form.error).toContainText('needs a title and artist');
+  await form.fillSong({ ...first, artist: '' });
+  await form.addSong();
+  await expect(form.error).toContainText('needs a title and artist');
+  await form.fillSong({ ...first, link: 'https://youtube.com/watch?v=bad' });
+  await form.addSong();
+  await expect(form.error).toContainText('valid Spotify track link');
+  await form.fillSong(first);
+  await form.addSong();
+  for (const name of ['Second track', 'Third track']) {
+    await form.fillSong({ name, artist: 'Another artist', link: spotify });
+    await form.addSong();
   }
-  const tracks = new PlaylistFormPage(page, '').tracks;
-  await page.getByRole('button', { name: 'Move up track 3', exact: true }).click();
-  await expect(tracks.getByRole('heading')).toHaveText(['1. First track', '2. Third track', '3. Second track']);
-  await tracks.first().dragTo(tracks.last());
-  await expect(tracks.getByRole('heading')).toHaveText(['1. Third track', '2. Second track', '3. First track']);
-  await new PlaylistFormPage(page, '').finish();
+  await form.moveTrackUp(3);
+  await expect(form.tracks.getByRole('heading')).toHaveText(['1. First track', '2. Third track', '3. Second track']);
+  await form.tracks.first().dragTo(form.tracks.last());
+  await expect(form.tracks.getByRole('heading')).toHaveText(['1. Third track', '2. Second track', '3. First track']);
+  await form.finish();
   await expect(page).toHaveURL(/\/my-playlists\?playlist=\d+$/);
   const saved = await library.db.playlist.findFirstOrThrow({ where: { name: 'Created campus mix', owner: library.email }, include: { songs: { orderBy: { order: 'asc' } } } });
   expect(saved.numSongs).toBe(3);
   expect(saved.songs.map((s) => s.name)).toEqual(['Third track', 'Second track', 'First track']);
   expect(saved.songs.map((s) => s.duration)).toEqual([null, null, 185]);
-  expect(saved.songs.every((s) => s.year === null && s.genre === null)).toBe(true);
+  expect(saved.visibility).toBe('private');
+  expect(saved.songs.map(({ year, genre }) => ({ year, genre }))).toEqual([
+    { year: null, genre: null }, { year: null, genre: null }, { year: 2024, genre: 'Indie' },
+  ]);
   await expect(page.getByRole('dialog')).toContainText('Created campus mix');
   await openAppPage(page, `${baseUrl}/playlist-details?playlist=${saved.id}`);
   await expect(page.locator('.chart-table tbody tr .table-playlist strong')).toHaveText(['Third track', 'Second track', 'First track']);

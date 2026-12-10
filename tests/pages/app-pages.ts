@@ -33,7 +33,31 @@ export class RegistrationPage extends AppPage {
 
 export class PlaylistFormPage extends AppPage {
   get name() { return this.page.getByLabel('Name', { exact: true }); }
+  get category() { return this.page.getByLabel('Category', { exact: true }); }
+  get visibility() { return this.page.getByLabel('Visibility', { exact: true }); }
   get tracks() { return this.page.getByRole('list', { name: 'Playlist tracks', exact: true }).getByRole('listitem'); }
+  get error() { return this.page.locator('main form').getByRole('alert'); }
+
+  songField(label: string, trackNumber?: number) {
+    const name = trackNumber === undefined ? label : `${label} for track ${trackNumber}`;
+    return this.page.getByLabel(name, { exact: true });
+  }
+
+  async fillSong(song: {
+    name: string; artist: string; link: string; duration?: string; year?: string; genre?: string;
+  }) {
+    await this.songField('Song Name').fill(song.name);
+    await this.songField('Artist').fill(song.artist);
+    await this.songField('Spotify track link').fill(song.link);
+    if (song.duration !== undefined) await this.songField('Duration in seconds (optional)').fill(song.duration);
+    if (song.year !== undefined) await this.songField('Year (optional)').fill(song.year);
+    if (song.genre !== undefined) await this.songField('Genre (optional)').fill(song.genre);
+  }
+
+  async addSong() { await this.page.getByRole('button', { name: 'Add song to list', exact: true }).click(); }
+  async moveTrackUp(track: number) { await this.page.getByRole('button', { name: `Move up track ${track}`, exact: true }).press('Enter'); }
+  async moveTrackDown(track: number) { await this.page.getByRole('button', { name: `Move down track ${track}`, exact: true }).press('Enter'); }
+  async editTrack(track: number) { await this.tracks.nth(track - 1).getByText(`Edit track ${track}`, { exact: true }).click(); }
   async finish() { await this.page.getByRole('button', { name: 'Finish', exact: true }).click(); }
   async reset() { await this.page.getByRole('button', { name: 'Reset', exact: true }).click(); }
 }
