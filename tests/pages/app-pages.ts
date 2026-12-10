@@ -115,7 +115,16 @@ export class PlaylistDetailsPage extends AppPage {
 export class LeaderboardPage extends AppPage {
   constructor(page: Page) { super(page, '/leaderboard'); }
   get main() { return this.page.locator('main'); }
-  async filter(category: string) { await this.page.getByRole('group', { name: 'Filter leaderboard by category' }).getByRole('button', { name: category, exact: true }).click(); }
+  get rows() { return this.main.locator('.chart-table tbody tr'); }
+  get emptyMessage() { return this.main.getByRole('status').filter({ hasText: 'No public playlists in this category yet.' }); }
+  get dialog() { return this.page.getByRole('dialog'); }
+  row(title: string) { return this.rows.filter({ has: this.page.getByRole('button', { name: title, exact: true }) }); }
+  async filter(category: string) {
+    await this.main.getByRole('group', { name: 'Filter leaderboard by category' }).getByRole('button', { name: category, exact: true }).click();
+  }
+  async viewPlaylist(title: string) {
+    await this.row(title).getByRole('button', { name: `View ${title}`, exact: true }).click();
+  }
 }
 export class LibraryPage extends AppPage {
   constructor(page: Page) { super(page, '/my-playlists'); }
