@@ -32,7 +32,10 @@ async function main() {
       const existing = await db.playlist.findFirst({ where: { name: sample.name, owner: sample.owner } });
       const playlist = existing || await db.playlist.create({ data: { name: sample.name, owner: sample.owner, category: sample.category, visibility: 'public', numSongs: sample.numSongs, likes: sample.likes } });
       for (const song of config.defaultSongs.filter((s) => s.playlistId === sample.id)) {
-        const exists = await db.song.findFirst({ where: { playlistId: playlist.id, OR: [{ name: song.name, artist: song.artist }, { link: song.link }] } });
+        const exists = await db.song.findFirst({ where: { playlistId: playlist.id, OR: [
+          { name: song.name, artist: song.artist },
+          ...(song.link.startsWith('https://open.spotify.com/track/') ? [{ link: song.link }] : []),
+        ] } });
         if (!exists) {
           const { playlistId: sampleId, ...data } = song;
           void sampleId;
