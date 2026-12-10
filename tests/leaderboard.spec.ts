@@ -16,14 +16,23 @@ test('Leaderboard ranks public database playlists, persists likes/saves, filters
   await expect(page.getByText('Hidden mix', { exact: true })).toHaveCount(0);
   const title = 'Campus shared mix';
   const other = leaderboard.row(title);
+  async function toggleAndWait(action: string, kind: 'likes' | 'saved', method: 'PUT' | 'DELETE') {
+    const [response] = await Promise.all([
+      page.waitForResponse((response) => new URL(response.url()).pathname === `/api/library/${kind}`
+        && response.request().method() === method),
+      other.getByRole('button', { name: `${action} ${title}`, exact: true }).click(),
+    ]);
+    expect(response.ok()).toBe(true);
+  }
   await leaderboard.viewPlaylist(title);
   await expect(leaderboard.dialog).toContainText(title);
   await leaderboard.dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await other.getByRole('button', { name: 'Like Campus shared mix', exact: true }).click();
+  await toggleAndWait('Like', 'likes', 'PUT');
   await expect(rows.first()).toContainText('Campus shared mix');
   await expect(other.getByRole('button', { name: 'Unlike Campus shared mix', exact: true })).toContainText('9001');
-  await other.getByRole('button', { name: 'Unsave Campus shared mix', exact: true }).click();
-  await other.getByRole('button', { name: 'Save Campus shared mix', exact: true }).click();
+  await toggleAndWait('Unsave', 'saved', 'DELETE');
+  await toggleAndWait('Save', 'saved', 'PUT');
+  await expect(other.getByRole('button', { name: 'Unsave Campus shared mix', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
   await expect(rows.first()).toContainText('Campus shared mix');
   await expect(other.getByRole('button', { name: 'Unsave Campus shared mix', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -35,7 +44,8 @@ test('Leaderboard ranks public database playlists, persists likes/saves, filters
   await openAppPage(page, `${baseUrl}/playlist-details?playlist=${library.otherId}`);
   await expect(page.getByRole('button', { name: 'Unlike playlist', exact: true })).toContainText('9001');
   await leaderboard.open();
-  await other.getByRole('button', { name: 'Unlike Campus shared mix', exact: true }).click();
+  await toggleAndWait('Unlike', 'likes', 'DELETE');
+  await expect(other.getByRole('button', { name: 'Like Campus shared mix', exact: true })).toContainText('9000');
   await page.reload();
   await expect(rows.first()).toContainText('My test mix');
   for (const category of categories) {
