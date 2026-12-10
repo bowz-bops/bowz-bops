@@ -104,7 +104,7 @@
       "name": "Library Loops",
       "category": "Studying",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 72,
       "owner": "noah@example.test"
     },
@@ -113,7 +113,7 @@
       "name": "Hamilton Stacks",
       "category": "Studying",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 53,
       "owner": "john@foo.com"
     },
@@ -122,7 +122,7 @@
       "name": "Study Session",
       "category": "Studying",
       "visibility": "public",
-      "numSongs": 12,
+      "numSongs": 13,
       "likes": 8,
       "owner": "john@foo.com"
     },
@@ -131,7 +131,7 @@
       "name": "North Shore Radio",
       "category": "Beach",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 96,
       "owner": "kai@example.test"
     },
@@ -140,7 +140,7 @@
       "name": "Sandy Afternoon",
       "category": "Beach",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 62,
       "owner": "kai@example.test"
     },
@@ -149,7 +149,7 @@
       "name": "Beach Day",
       "category": "Beach",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 5,
       "owner": "john@foo.com"
     },
@@ -158,7 +158,7 @@
       "name": "PR Breaker",
       "category": "Workout",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 48,
       "owner": "koa@example.test"
     },
@@ -167,7 +167,7 @@
       "name": "Cardio Crush",
       "category": "Workout",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 35,
       "owner": "john@foo.com"
     },
@@ -176,7 +176,7 @@
       "name": "Gym Mix",
       "category": "Workout",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 6,
       "owner": "john@foo.com"
     },
@@ -185,7 +185,7 @@
       "name": "Golden Hour",
       "category": "Chill",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 128,
       "owner": "leilani@example.test"
     },
@@ -194,7 +194,7 @@
       "name": "Sunset Lānaʻi",
       "category": "Chill",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 64,
       "owner": "leilani@example.test"
     },
@@ -203,7 +203,7 @@
       "name": "Rainy Campus",
       "category": "Chill",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 3,
       "owner": "leilani@example.test"
     },
@@ -212,7 +212,7 @@
       "name": "After Hours",
       "category": "Party",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 84,
       "owner": "maya@example.test"
     },
@@ -221,7 +221,7 @@
       "name": "Mānoa House Party",
       "category": "Party",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 59,
       "owner": "maya@example.test"
     },
@@ -230,7 +230,7 @@
       "name": "Dance Floor",
       "category": "Party",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 3,
       "owner": "maya@example.test"
     },
@@ -239,7 +239,7 @@
       "name": "Campus Commute",
       "category": "Commuting",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 14,
       "owner": "john@foo.com"
     },
@@ -248,7 +248,7 @@
       "name": "Throwback Rotation",
       "category": "Throwbacks",
       "visibility": "public",
-      "numSongs": 3,
+      "numSongs": 5,
       "likes": 18,
       "owner": "john@foo.com"
     }
@@ -853,6 +853,336 @@
       "genre": "Dance",
       "link": "https://open.spotify.com/track/0DiWol3AO6WpXZgp0goxAV",
       "duration": 320
+    },
+    {
+      "playlistId": 1,
+      "order": 4,
+      "name": "A Walk",
+      "artist": "Tycho",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/6koWevx9MqN6efQ6qreIbm",
+      "duration": null
+    },
+    {
+      "playlistId": 1,
+      "order": 5,
+      "name": "Counting Stars",
+      "artist": "Nujabes",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/7KMm1zF2QOTSw2t01IAFif",
+      "duration": null
+    },
+    {
+      "playlistId": 2,
+      "order": 4,
+      "name": "Counting Stars",
+      "artist": "Nujabes",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/7KMm1zF2QOTSw2t01IAFif",
+      "duration": null
+    },
+    {
+      "playlistId": 2,
+      "order": 5,
+      "name": "A Walk",
+      "artist": "Tycho",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/6koWevx9MqN6efQ6qreIbm",
+      "duration": null
+    },
+    {
+      "playlistId": 3,
+      "order": 13,
+      "name": "Counting Stars",
+      "artist": "Nujabes",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/7KMm1zF2QOTSw2t01IAFif",
+      "duration": null
+    },
+    {
+      "playlistId": 4,
+      "order": 4,
+      "name": "Upside Down",
+      "artist": "Jack Johnson",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/4jFn2ec3kqoZYQ2OvXRN99",
+      "duration": null
+    },
+    {
+      "playlistId": 4,
+      "order": 5,
+      "name": "What A Wonderful World",
+      "artist": "Israel Kamakawiwo'ole",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/5FGwl97GK5ONRIGIEuNO1H",
+      "duration": null
+    },
+    {
+      "playlistId": 5,
+      "order": 4,
+      "name": "What A Wonderful World",
+      "artist": "Israel Kamakawiwo'ole",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/5FGwl97GK5ONRIGIEuNO1H",
+      "duration": null
+    },
+    {
+      "playlistId": 5,
+      "order": 5,
+      "name": "Upside Down",
+      "artist": "Jack Johnson",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/4jFn2ec3kqoZYQ2OvXRN99",
+      "duration": null
+    },
+    {
+      "playlistId": 6,
+      "order": 4,
+      "name": "Upside Down",
+      "artist": "Jack Johnson",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/4jFn2ec3kqoZYQ2OvXRN99",
+      "duration": null
+    },
+    {
+      "playlistId": 6,
+      "order": 5,
+      "name": "What A Wonderful World",
+      "artist": "Israel Kamakawiwo'ole",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/5FGwl97GK5ONRIGIEuNO1H",
+      "duration": null
+    },
+    {
+      "playlistId": 7,
+      "order": 4,
+      "name": "Harder, Better, Faster, Stronger",
+      "artist": "Daft Punk",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1KE9mE3nrYM9ZtUTZpcxSt",
+      "duration": null
+    },
+    {
+      "playlistId": 7,
+      "order": 5,
+      "name": "Levitating",
+      "artist": "Dua Lipa",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1dI77VhaLcQSgQLSnIs03D",
+      "duration": null
+    },
+    {
+      "playlistId": 8,
+      "order": 4,
+      "name": "Levitating",
+      "artist": "Dua Lipa",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1dI77VhaLcQSgQLSnIs03D",
+      "duration": null
+    },
+    {
+      "playlistId": 8,
+      "order": 5,
+      "name": "Harder, Better, Faster, Stronger",
+      "artist": "Daft Punk",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1KE9mE3nrYM9ZtUTZpcxSt",
+      "duration": null
+    },
+    {
+      "playlistId": 9,
+      "order": 4,
+      "name": "Harder, Better, Faster, Stronger",
+      "artist": "Daft Punk",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1KE9mE3nrYM9ZtUTZpcxSt",
+      "duration": null
+    },
+    {
+      "playlistId": 9,
+      "order": 5,
+      "name": "Levitating",
+      "artist": "Dua Lipa",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1dI77VhaLcQSgQLSnIs03D",
+      "duration": null
+    },
+    {
+      "playlistId": 10,
+      "order": 4,
+      "name": "Lovely Day",
+      "artist": "Bill Withers",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/0doNn6y2w5XEowLcIsGaFJ",
+      "duration": null
+    },
+    {
+      "playlistId": 10,
+      "order": 5,
+      "name": "What A Wonderful World",
+      "artist": "Israel Kamakawiwo'ole",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/5FGwl97GK5ONRIGIEuNO1H",
+      "duration": null
+    },
+    {
+      "playlistId": 11,
+      "order": 4,
+      "name": "What A Wonderful World",
+      "artist": "Israel Kamakawiwo'ole",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/5FGwl97GK5ONRIGIEuNO1H",
+      "duration": null
+    },
+    {
+      "playlistId": 11,
+      "order": 5,
+      "name": "Lovely Day",
+      "artist": "Bill Withers",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/0doNn6y2w5XEowLcIsGaFJ",
+      "duration": null
+    },
+    {
+      "playlistId": 12,
+      "order": 4,
+      "name": "Lovely Day",
+      "artist": "Bill Withers",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/0doNn6y2w5XEowLcIsGaFJ",
+      "duration": null
+    },
+    {
+      "playlistId": 12,
+      "order": 5,
+      "name": "Counting Stars",
+      "artist": "Nujabes",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/7KMm1zF2QOTSw2t01IAFif",
+      "duration": null
+    },
+    {
+      "playlistId": 13,
+      "order": 4,
+      "name": "Levitating",
+      "artist": "Dua Lipa",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1dI77VhaLcQSgQLSnIs03D",
+      "duration": null
+    },
+    {
+      "playlistId": 13,
+      "order": 5,
+      "name": "Harder, Better, Faster, Stronger",
+      "artist": "Daft Punk",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1KE9mE3nrYM9ZtUTZpcxSt",
+      "duration": null
+    },
+    {
+      "playlistId": 14,
+      "order": 4,
+      "name": "Harder, Better, Faster, Stronger",
+      "artist": "Daft Punk",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1KE9mE3nrYM9ZtUTZpcxSt",
+      "duration": null
+    },
+    {
+      "playlistId": 14,
+      "order": 5,
+      "name": "Levitating",
+      "artist": "Dua Lipa",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1dI77VhaLcQSgQLSnIs03D",
+      "duration": null
+    },
+    {
+      "playlistId": 15,
+      "order": 4,
+      "name": "Levitating",
+      "artist": "Dua Lipa",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1dI77VhaLcQSgQLSnIs03D",
+      "duration": null
+    },
+    {
+      "playlistId": 15,
+      "order": 5,
+      "name": "Lovely Day",
+      "artist": "Bill Withers",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/0doNn6y2w5XEowLcIsGaFJ",
+      "duration": null
+    },
+    {
+      "playlistId": 16,
+      "order": 4,
+      "name": "Lovely Day",
+      "artist": "Bill Withers",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/0doNn6y2w5XEowLcIsGaFJ",
+      "duration": null
+    },
+    {
+      "playlistId": 16,
+      "order": 5,
+      "name": "Upside Down",
+      "artist": "Jack Johnson",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/4jFn2ec3kqoZYQ2OvXRN99",
+      "duration": null
+    },
+    {
+      "playlistId": 17,
+      "order": 4,
+      "name": "Lovely Day",
+      "artist": "Bill Withers",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/0doNn6y2w5XEowLcIsGaFJ",
+      "duration": null
+    },
+    {
+      "playlistId": 17,
+      "order": 5,
+      "name": "Harder, Better, Faster, Stronger",
+      "artist": "Daft Punk",
+      "year": null,
+      "genre": null,
+      "link": "https://open.spotify.com/track/1KE9mE3nrYM9ZtUTZpcxSt",
+      "duration": null
     }
   ]
 }
