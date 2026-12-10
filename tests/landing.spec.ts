@@ -4,13 +4,14 @@ import { test, expect } from '@playwright/test';
 const baseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
 
 test('landing page identifies the app and opens sign-in and registration', async ({ page }) => {
-  await openAppPage(page, baseUrl);
-  await expect(page.getByRole('heading', { name: 'Bowz Bops', exact: true })).toBeVisible();
-  await new LandingPage(page).choose('Sign In');
+  const landing = new LandingPage(page);
+  await landing.open();
+  await expect(landing.heading).toBeVisible();
+  await landing.choose('Sign In');
   await expect(page).toHaveURL(`${baseUrl}/auth/signin`);
   await expect(page.getByRole('heading', { name: 'Sign In', exact: true })).toBeVisible();
-  await openAppPage(page, baseUrl);
-  await new LandingPage(page).choose('Create Account');
+  await landing.open();
+  await landing.choose('Create Account');
   await expect(page).toHaveURL(`${baseUrl}/auth/signup`);
   await expect(page.getByRole('heading', { name: 'Create Account', exact: true })).toBeVisible();
 });

@@ -13,22 +13,41 @@ export class AppPage {
 
 export class SignInPage extends AppPage {
   constructor(page: Page) { super(page, '/auth/signin'); }
+  get form() { return this.page.locator('main form'); }
+  get error() { return this.form.getByRole('alert'); }
+  async fill(email: string, password: string) {
+    await this.form.getByLabel('Email', { exact: true }).fill(email);
+    await this.form.getByLabel('Password', { exact: true }).fill(password);
+  }
+  async submit() { await this.form.getByRole('button', { name: /^sign[ -]?in$/i }).click(); }
   async signIn(email: string, password: string) {
     await this.open();
-    await this.page.locator('input[name="email"]').fill(email);
-    await this.page.locator('input[name="password"]').fill(password);
-    await this.page.locator('form').getByRole('button', { name: /^sign[ -]?in$/i }).click();
+    await this.fill(email, password);
+    await this.submit();
   }
 }
 
 export class RegistrationPage extends AppPage {
   constructor(page: Page) { super(page, '/auth/signup'); }
+  get form() { return this.page.locator('main form'); }
+  get error() { return this.form.getByRole('alert'); }
+  field(name: string) { return this.form.getByLabel(name, { exact: true }); }
   async fill(email: string, username: string, password: string) {
-    const form = this.page.locator('form');
     for (const [name, value] of [['Email', email], ['Username', username], ['Display Name', 'New Student'], ['Password', password], ['Confirm Password', password]]) {
-      await form.getByLabel(name, { exact: true }).fill(value);
+      await this.field(name).fill(value);
     }
   }
+  async submit() { await this.form.getByRole('button', { name: 'Create Account', exact: true }).click(); }
+  async reset() { await this.form.getByRole('button', { name: 'Reset', exact: true }).click(); }
+}
+
+export class SignOutPage extends AppPage {
+  constructor(page: Page) { super(page, '/auth/signout'); }
+  async openFromMenu() {
+    await this.page.locator('#login-dropdown').click();
+    await this.page.getByRole('link', { name: 'Sign Out', exact: true }).click();
+  }
+  async confirm() { await this.page.getByRole('button', { name: 'Sign Out', exact: true }).click(); }
 }
 
 export class PlaylistFormPage extends AppPage {
@@ -89,6 +108,7 @@ export async function openAppPage(page: Page, url: string) {
 
 export class LandingPage extends AppPage {
   constructor(page: Page) { super(page, '/'); }
+  get heading() { return this.page.getByRole('heading', { name: 'Bowz Bops', exact: true }); }
   async choose(name: 'Sign In' | 'Create Account') { await this.page.locator('main').getByRole('button', { name, exact: true }).click(); }
 }
 export class DiscoverPage extends AppPage {
