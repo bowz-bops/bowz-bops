@@ -31,7 +31,11 @@ test('Create validates Spotify links, saves ordered tracks and exposes the selec
   }
   await form.moveTrackUp(3);
   await expect(form.tracks.getByRole('heading')).toHaveText(['1. First track', '2. Third track', '3. Second track']);
-  await form.tracks.first().dragTo(form.tracks.last());
+  const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
+  await form.tracks.first().dispatchEvent('dragstart', { dataTransfer });
+  await form.tracks.last().dispatchEvent('dragover', { dataTransfer });
+  await form.tracks.last().dispatchEvent('drop', { dataTransfer });
+  await dataTransfer.dispose();
   await expect(form.tracks.getByRole('heading')).toHaveText(['1. Third track', '2. Second track', '3. First track']);
   await form.finish();
   await expect(page).toHaveURL(/\/my-playlists\?playlist=\d+$/);
