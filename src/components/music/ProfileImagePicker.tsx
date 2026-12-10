@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import { loadUploadImage } from '@/lib/browser-image';
 import Image from 'next/image';
 import { Button, Form } from 'react-bootstrap';
 import { profileCoverStyle, readProfileCover } from '@/lib/profile-cover';
@@ -70,45 +71,47 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
     ) : (
       <Image src={value} alt={`${label} preview`} unoptimized width={96} height={96} style={{ objectFit: 'cover', borderRadius: '50%', display: 'block', marginBottom: 12, maxWidth: '100%' }} />
     ))}
-    <Form.Control type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
+    <Form.Control type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const input = event.currentTarget;
+      const file = input.files?.[0];
       if (!file) return;
-      event.target.value = '';
       onError('');
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) { onError('Choose a JPEG, PNG or WebP picture up to 10 MB.'); return; }
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+        input.value = '';
+        onError('Choose a JPEG, PNG or WebP picture up to 10 MB.');
+        return;
+      }
       onBusy(true);
-      const image = document.createElement('img');
-      const objectUrl = URL.createObjectURL(file);
-      const finish = () => { URL.revokeObjectURL(objectUrl); onBusy(false); };
-      image.onload = () => {
-        try {
-          if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 16_000_000) throw new Error('Choose a picture under 16 megapixels.');
-          if (cover) {
-            const scale = Math.min(1, 1200 / image.naturalWidth, 400 / image.naturalHeight);
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-            const context = canvas.getContext('2d');
-            if (!context) throw new Error('Could not prepare this cover.');
-            context.drawImage(image, 0, 0, canvas.width, canvas.height);
-            onChange(canvas.toDataURL('image/webp', 0.85) + (fill ? '#fill=50' : ''));
-            return;
-          }
-          const width = 512;
-          const height = 512;
-          const squareSide = Math.min(image.naturalWidth, image.naturalHeight);
-          const sw = squareSide;
-          const sh = squareSide;
-          const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+      try {
+        const image = await loadUploadImage(file);
+        if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 16_000_000) throw new Error('Choose a picture under 16 megapixels.');
+        if (cover) {
+          const scale = Math.min(1, 1200 / image.naturalWidth, 400 / image.naturalHeight);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
           const context = canvas.getContext('2d');
-          if (!context) throw new Error('Could not prepare this picture.');
-          context.drawImage(image, (image.naturalWidth - sw) / 2, (image.naturalHeight - sh) / 2, sw, sh, 0, 0, width, height);
-          onChange(canvas.toDataURL('image/webp', 0.85));
-        } catch (error) { onError(error instanceof Error ? error.message : 'Could not prepare this picture.'); }
-        finally { finish(); }
-      };
-      image.onerror = () => { onError('Could not read this picture. Try another file.'); finish(); };
-      image.src = objectUrl;
+          if (!context) throw new Error('Could not prepare this cover.');
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          onChange(canvas.toDataURL('image/webp', 0.85) + (fill ? '#fill=50' : ''));
+          return;
+        }
+        const width = 512;
+        const height = 512;
+        const squareSide = Math.min(image.naturalWidth, image.naturalHeight);
+        const sw = squareSide;
+        const sh = squareSide;
+        const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Could not prepare this picture.');
+        context.drawImage(image, (image.naturalWidth - sw) / 2, (image.naturalHeight - sh) / 2, sw, sh, 0, 0, width, height);
+        onChange(canvas.toDataURL('image/webp', 0.85));
+      } catch (error) {
+        onError(error instanceof Error ? error.message : 'Could not prepare this picture.');
+      } finally {
+        input.value = '';
+        onBusy(false);
+      }
     }} />
     {!!value && <Button variant="outline-secondary" className="mt-2" disabled={busy} onClick={() => onChange('')}>{cover ? 'Remove cover' : 'Remove picture'}</Button>}
   </Form.Group>;

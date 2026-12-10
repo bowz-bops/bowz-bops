@@ -169,3 +169,43 @@ test('uploads a large cover, reports invalid files, and keeps the cover after re
   await openAppPage(page, `${baseUrl}/edit-playlist?playlist=${playlist.id}`);
   await expect(page.getByRole('img', { name: `${title} cover`, exact: true })).toHaveAttribute('src', playlist.coverImage!);
 });
+
+test('mobile JPEG uploads and Spotify controls work in the playlist flow', async ({ page, library }) => {
+  const spotify = 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC';
+  const jpeg = await sharp({ create: { width: 3200, height: 2200, channels: 3, background: '#356856' } }).jpeg().toBuffer();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const create = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (blob) => blob instanceof Blob && blob.type === 'image/jpeg'
+      ? 'blob:unavailable-mobile-upload' : create(blob);
+  });
+  await page.route('**/api/spotify/track?*', (route) => route.fulfill({ json: { name: 'Never Gonna Give You Up', artist: 'Rick Astley' } }));
+  // The assertions cover our embed URL and layout without depending on Spotify playback.
+  await page.route('https://open.spotify.com/embed/**', (route) => route.fulfill({ body: '' }));
+
+  await login(page, library.email);
+  await openAppPage(page, `${baseUrl}/edit-profile`);
+  const profile = page.getByRole('form', { name: 'Edit profile' });
+  await profile.getByLabel('Profile picture').setInputFiles({ name: 'phone.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+  await expect(profile.getByRole('img', { name: 'Profile picture preview' })).toBeVisible();
+  await profile.getByRole('button', { name: 'Add a meaningful song' }).click();
+  await expect(profile.getByText('Spotify track link 1 *', { exact: true })).toBeVisible();
+  await profile.getByRole('button', { name: 'Remove life song 1' }).click();
+  await profile.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(page).toHaveURL(/\/my-playlists$/);
+
+  await openAppPage(page, `${baseUrl}/create-playlist`);
+  await page.getByLabel('Name', { exact: true }).fill('Phone mix');
+  await page.getByLabel('Choose playlist cover image').setInputFiles({ name: 'phone.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+  await expect(page.getByRole('img', { name: 'Phone mix cover' })).toBeVisible();
+  await page.getByLabel('Spotify track link', { exact: true }).fill(spotify);
+  await page.getByRole('button', { name: 'Fill from Spotify' }).click();
+  await expect(page.getByLabel('Song Name', { exact: true })).toHaveValue('Never Gonna Give You Up');
+  await expect(page.getByLabel('Artist', { exact: true })).toHaveValue('Rick Astley');
+  await page.getByRole('button', { name: 'Add song to list' }).click();
+  await page.getByRole('button', { name: 'Finish' }).click();
+  const dialog = new LibraryPage(page).dialog;
+  await dialog.getByRole('button', { name: 'Preview Never Gonna Give You Up on Spotify' }).click();
+  await expect(dialog.locator('iframe')).toHaveAttribute('src', spotify.replace('/track/', '/embed/track/'));
+  expect(await dialog.locator('.library-track-row').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
