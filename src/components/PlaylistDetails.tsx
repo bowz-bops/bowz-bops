@@ -545,6 +545,7 @@ export default function PlaylistDetails({
     likes,
     duration: totalDurationText,
     art: playlistArt,
+    coverImage: activePlaylist && 'coverImage' in activePlaylist ? activePlaylist.coverImage : null,
     caption: playlistCaption,
     description: playlistDescription,
     songs: allTracks.map((t) => ({
