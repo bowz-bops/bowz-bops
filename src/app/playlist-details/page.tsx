@@ -124,6 +124,7 @@ export default async function PlaylistDetailsPage({
         likes: dbPlaylist.likes,
         duration: formatPlaylistDuration(dbPlaylist.songs),
         art: resolveArtStyle(dbPlaylist.category, dbPlaylist.id),
+        coverImage: dbPlaylist.coverImage,
         caption: `${dbPlaylist.category.toUpperCase()} SELECTS`,
         description: `${dbPlaylist.category} playlist curated by ${creator}.`,
         songs,

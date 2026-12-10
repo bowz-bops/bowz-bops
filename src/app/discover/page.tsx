@@ -98,6 +98,7 @@ export default async function DiscoverPage({
         title: dbPlaylist.name,
         category: dbPlaylist.category,
         creator,
+        coverImage: dbPlaylist.coverImage || null,
         username,
         songCount: dbPlaylist.songs.length,
         likes: dbPlaylist.likes,

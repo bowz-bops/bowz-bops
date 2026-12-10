@@ -1,20 +1,17 @@
-import { RegistrationPage } from './pages/app-pages';
-import { openAppPage } from './pages/app-pages';
+import { RegistrationPage, SignInPage, SignOutPage } from './pages/app-pages';
 import { test, expect, baseUrl } from './library-fixtures';
 import { randomUUID } from 'node:crypto';
 
 const password = 'Registration123!';
-async function fillRegistration(page: import('@playwright/test').Page, email: string, username: string) {
-  await new RegistrationPage(page).fill(email, username, password);
-}
 
 test('registration creates the linked profile, then sign-out and sign-in return to My Playlists', async ({ page, library }) => {
   const email = `signup-${randomUUID()}@example.test`;
   const username = `${library.username}_new`;
   try {
-    await openAppPage(page, `${baseUrl}/auth/signup`);
-    await fillRegistration(page, email.toUpperCase(), username);
-    await page.locator('form').getByRole('button', { name: 'Create Account', exact: true }).click();
+    const registration = new RegistrationPage(page);
+    await registration.open();
+    await registration.fill(email.toUpperCase(), username);
+    await registration.submit();
     await expect(page).toHaveURL(`${baseUrl}/my-playlists`);
     await expect(page.getByRole('region', { name: 'Your profile' }).getByRole('heading', { name: 'New Student', exact: true })).toBeVisible();
     const user = await library.db.user.findUniqueOrThrow({ where: { email }, include: { Profile: true } });
@@ -23,17 +20,14 @@ test('registration creates the linked profile, then sign-out and sign-in return 
     expect(user.Profile?.username).toBe(username);
     expect(user.Profile?.profileId).toBe(user.id);
     expect(user.Profile?.bio).toBeNull();
-    await page.locator('#login-dropdown').click();
-    await page.getByRole('link', { name: 'Sign Out', exact: true }).click();
+    const signOut = new SignOutPage(page);
+    await signOut.openFromMenu();
     await expect(page).toHaveURL(`${baseUrl}/auth/signout`);
-    await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
+    await signOut.confirm();
     await expect(page).toHaveURL(`${baseUrl}/`);
     await expect(page.locator('#login-dropdown')).toHaveText(/^\s*sign in\s*$/i);
     await expect.poll(async () => (await page.request.get(`${baseUrl}/api/library`)).status()).toBe(401);
-    await openAppPage(page, `${baseUrl}/auth/signin`);
-    await page.getByLabel('Email', { exact: true }).fill(email.toUpperCase());
-    await page.getByLabel('Password', { exact: true }).fill(password);
-    await page.locator('form').getByRole('button', { name: 'Sign In', exact: true }).click();
+    await new SignInPage(page).signIn(email.toUpperCase(), password);
     await expect(page).toHaveURL(`${baseUrl}/my-playlists`);
     await expect(page.getByText(`@${username}`, { exact: true })).toBeVisible();
   } finally {
@@ -45,14 +39,15 @@ test('registration creates the linked profile, then sign-out and sign-in return 
 test('duplicate username rolls back the User; duplicate email shows useful feedback', async ({ page, library }) => {
   const email = `conflict-${randomUUID()}@example.test`;
   try {
-    await openAppPage(page, `${baseUrl}/auth/signup`);
-    await fillRegistration(page, email, library.username);
-    await page.locator('form').getByRole('button', { name: 'Create Account', exact: true }).click();
-    await expect(page.locator('form').getByRole('alert')).toContainText('username is already taken');
+    const registration = new RegistrationPage(page);
+    await registration.open();
+    await registration.fill(email, library.username);
+    await registration.submit();
+    await expect(registration.error).toContainText('username is already taken');
     expect(await library.db.user.findUnique({ where: { email } })).toBeNull();
-    await fillRegistration(page, library.email.toUpperCase(), `${library.username}_free`);
-    await page.locator('form').getByRole('button', { name: 'Create Account', exact: true }).click();
-    await expect(page.locator('form').getByRole('alert')).toContainText('email already exists');
+    await registration.fill(library.email.toUpperCase(), `${library.username}_free`);
+    await registration.submit();
+    await expect(registration.error).toContainText('email already exists');
     expect((await library.db.profile.findUniqueOrThrow({ where: { profileId: library.userId } })).username).toBe(library.username);
   } finally {
     const user = await library.db.user.findUnique({ where: { email } });
@@ -62,29 +57,30 @@ test('duplicate username rolls back the User; duplicate email shows useful feedb
 
 test('invalid registration inputs and password mismatch are explained and Reset clears the form', async ({ page, library }) => {
   const email = `invalid-${randomUUID()}@example.test`;
-  await openAppPage(page, `${baseUrl}/auth/signup`);
-  await fillRegistration(page, email, 'bad username');
-  await page.getByLabel('Display Name', { exact: true }).fill('');
-  await page.getByLabel('Password', { exact: true }).fill('short');
-  await page.getByLabel('Confirm Password', { exact: true }).fill('different');
-  await page.locator('form').getByRole('button', { name: 'Create Account', exact: true }).click();
+  const registration = new RegistrationPage(page);
+  await registration.open();
+  await registration.fill(email, 'bad username');
+  await registration.field('Display Name').fill('');
+  await registration.field('Password').fill('short');
+  await registration.field('Confirm Password').fill('different');
+  await registration.submit();
   await expect(page.getByText('Display name is required', { exact: true })).toBeVisible();
   await expect(page.getByText('Username can contain only letters, numbers and underscores', { exact: true })).toBeVisible();
   await expect(page.getByText('Password must be at least 6 characters', { exact: true })).toBeVisible();
   await expect(page.getByText('Confirm Password does not match', { exact: true })).toBeVisible();
   expect(await library.db.user.findUnique({ where: { email } })).toBeNull();
-  await page.getByRole('button', { name: 'Reset', exact: true }).click();
-  await expect(page.getByLabel('Email', { exact: true })).toHaveValue('');
-  await expect(page.getByLabel('Username', { exact: true })).toHaveValue('');
+  await registration.reset();
+  await expect(registration.field('Email')).toHaveValue('');
+  await expect(registration.field('Username')).toHaveValue('');
 });
 
 test('sign-in rejects blank and incorrect credentials without creating a session', async ({ page, library }) => {
-  await openAppPage(page, `${baseUrl}/auth/signin`);
-  await page.locator('form').getByRole('button', { name: 'Sign In', exact: true }).click();
-  await expect(page.locator('form').getByRole('alert')).toContainText('Enter your email and password');
-  await page.getByLabel('Email', { exact: true }).fill(library.email);
-  await page.getByLabel('Password', { exact: true }).fill('WrongPassword!');
-  await page.locator('form').getByRole('button', { name: 'Sign In', exact: true }).click();
-  await expect(page.locator('form').getByRole('alert')).toContainText('Incorrect email or password');
+  const signIn = new SignInPage(page);
+  await signIn.open();
+  await signIn.submit();
+  await expect(signIn.error).toContainText('Enter your email and password');
+  await signIn.fill(library.email, 'WrongPassword!');
+  await signIn.submit();
+  await expect(signIn.error).toContainText('Incorrect email or password');
   expect((await page.request.get(`${baseUrl}/api/library`)).status()).toBe(401);
 });
