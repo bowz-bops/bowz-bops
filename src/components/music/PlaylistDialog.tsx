@@ -14,7 +14,17 @@ export default function PlaylistDialog({ playlist, onClose }: { playlist: Playli
         
         <Modal.Body>
           <div className="playlist-dialog-heading">
-            <AlbumArt playlist={playlist} />
+            {playlist.coverImage ? (
+              <div className="album-art playlist-custom-cover">
+                <img
+                  src={playlist.coverImage}
+                  alt={`${playlist.title} playlist cover`}
+                />
+                <span className="art-title">{playlist.title}</span>
+              </div>
+            ) : (
+              <AlbumArt playlist={playlist} />
+        )}
             <div>
               <span className="category-pill">{playlist.category}</span>
               <h2>{playlist.title}</h2>

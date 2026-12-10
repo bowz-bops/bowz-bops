@@ -568,3 +568,40 @@
     transition: none;
   }
 }
+
+.playlist-custom-cover {
+  position: relative;
+  overflow: hidden;
+}
+
+.playlist-custom-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.album-cover-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.playlist-custom-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1.7;
+  object-fit: cover;
+  object-position: center;
+}
+
+.playlist-custom-cover .art-title {
+  color: white;
+  -webkit-text-stroke: 1.5px #26352c;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+}

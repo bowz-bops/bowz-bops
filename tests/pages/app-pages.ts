@@ -69,7 +69,7 @@ export class LandingPage extends AppPage {
 }
 export class DiscoverPage extends AppPage {
   constructor(page: Page) { super(page, '/discover'); }
-  get navLink() { return this.page.locator('.music-navbar').getByRole('link', { name: 'Discover', exact: true }); }
+  get navLink() { return this.page.locator('.music-navbar').getByRole('link', { name: 'Discover Music', exact: true }); }
   get heading() { return this.page.getByRole('heading', { level: 1, name: /Discover\s+Playlists/i }); }
   get heroHeading() { return this.page.getByRole('heading', { name: /Find the sound for/i }); }
   get search() { return this.page.getByLabel('Search playlists across all categories'); }
