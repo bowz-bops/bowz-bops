@@ -181,7 +181,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
         year: current.year || track.year || '',
         duration: current.duration || track.duration || '',
       }) : current);
-      setLookupMessage(track.artist || song.artist ? 'Spotify details added. You can edit them before adding the song.' : 'Spotify title added. Fill in the artist to continue.');
+      setLookupMessage('Spotify details added. You can edit them before adding the song.');
     } catch {
       if (songRevision.current === revision) setLookupMessage('Spotify details are unavailable. Enter them manually to continue.');
     } finally {
