@@ -1,4 +1,5 @@
 import { auth } from '@/lib/auth';
+import { spotifyEmbedMetadata } from '@/lib/spotify-track-metadata';
 import { spotifyTrackUrl } from '@/lib/spotify-links';
 
 type Track = {
@@ -12,12 +13,13 @@ export async function GET(request: Request) {
   if (!(await auth())?.user) return Response.json({ error: 'Sign in to look up tracks.' }, { status: 401 });
   const link = spotifyTrackUrl(new URL(request.url).searchParams.get('url'));
   if (!link) return Response.json({ error: 'Enter a Spotify track link.' }, { status: 400 });
-  const id = link.split('/').at(-1);
+  const id = link.slice(link.lastIndexOf('/') + 1);
   const { SPOTIFY_CLIENT_ID: clientId, SPOTIFY_CLIENT_SECRET: secret } = process.env;
-  const signal = AbortSignal.timeout(6000);
+
 
   try {
     if (clientId && secret) {
+      const signal = AbortSignal.timeout(3500);
       const tokenResponse = await fetch('https://accounts.spotify.com/api/token', {
         method: 'POST',
         headers: {
@@ -36,9 +38,10 @@ export async function GET(request: Request) {
           });
           if (response.ok) {
             const track: Track = await response.json();
-            if (track.name) return Response.json({
-              name: track.name.slice(0, 200),
-              artist: track.artists?.map(({ name }) => name).join(', ').slice(0, 200),
+            const artist = track.artists?.map(({ name }) => name.trim()).filter(Boolean).join(', ');
+            if (track.name?.trim() && artist) return Response.json({
+              name: track.name.trim().slice(0, 200),
+              artist: artist.slice(0, 200),
               year: track.album?.release_date?.match(/^\d{4}/)?.[0],
               duration: track.duration_ms ? String(Math.max(1, Math.round(track.duration_ms / 1000))) : undefined,
             });
@@ -47,10 +50,18 @@ export async function GET(request: Request) {
       }
     }
 
-    const response = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(link)}`, { signal });
+  } catch {
+    // Fall back to the public player if the authenticated API is unavailable.
+  }
+
+  try {
+    const response = await fetch(`https://open.spotify.com/embed/track/${id}`, {
+      signal: AbortSignal.timeout(5000),
+      redirect: 'error',
+    });
     if (response.ok) {
-      const { title } = await response.json();
-      if (typeof title === 'string' && title.trim()) return Response.json({ name: title.trim().slice(0, 200) });
+      const metadata = spotifyEmbedMetadata(await response.text(), id);
+      if (metadata) return Response.json(metadata);
     }
   } catch {
     // The form also accepts manually entered track metadata.
