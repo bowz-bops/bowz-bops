@@ -29,6 +29,7 @@ test('share a Spotify playlist without entering tracks and edit its description'
   await expect(page).toHaveURL(/\/my-playlists\?playlist=\d+$/);
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(description)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Save playlist', exact: true })).toHaveCount(0);
   await expect(dialog.getByTitle(`Spotify playlist for ${title}`)).toHaveAttribute('src', embed);
 
   const saved = await library.db.playlist.findFirstOrThrow({

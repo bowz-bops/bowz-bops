@@ -118,7 +118,7 @@ export default function MyPlaylists({ initialPlaylist }: { initialPlaylist?: str
         </>}
       </div>
       <div aria-live="polite">{savingPlaylist && <p>Updating saved playlists…</p>}</div>
-      {view && <LibraryDialog key={view.id} playlist={view} saved={saved.some((p) => p.id === view.id)} busy={savingPlaylist} error={libraryError} onSave={() => updateSaved(view, !saved.some((p) => p.id === view.id))} onClose={() => setView(null)} />}
+      {view && <LibraryDialog key={view.id} playlist={view} canSave={!mine.some((p) => p.id === view.id)} saved={saved.some((p) => p.id === view.id)} busy={savingPlaylist} error={libraryError} onSave={() => updateSaved(view, !saved.some((p) => p.id === view.id))} onClose={() => setView(null)} />}
       <Modal show={!!share} onHide={() => setShare(null)} centered contentClassName="music-modal">
         <Modal.Header closeButton><Modal.Title>Share {share?.title}</Modal.Title></Modal.Header>
         <Modal.Body>
