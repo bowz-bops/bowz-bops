@@ -22,7 +22,10 @@ export default function SignIn() {
     try {
       const result = await signIn('credentials', { email, password, redirect: false });
       if (!result?.ok || result.error) { setError('Incorrect email or password. Please try again.'); return; }
-      router.replace('/my-playlists');
+      const callback = new URLSearchParams(window.location.search).get('callbackUrl');
+      const destination = callback?.startsWith('/') ? new URL(callback, window.location.origin) : null;
+      const local = destination?.origin === window.location.origin && !destination.pathname.startsWith('//');
+      router.replace(local ? destination.pathname + destination.search + destination.hash : '/my-playlists');
     } catch { setError('Could not sign in. Please try again.'); }
     finally { setBusy(false); }
   };

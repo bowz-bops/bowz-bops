@@ -154,7 +154,8 @@ test('uploads a large cover, reports invalid files, and keeps the cover after re
 
   const input = page.getByLabel('Choose playlist cover image');
   await input.setInputFiles({ name: 'invalid.txt', mimeType: 'text/plain', buffer: Buffer.from('invalid') });
-  await expect(page.locator('main form').getByRole('alert')).toHaveText('Please choose a JPEG, PNG, or WebP image.');
+  await expect(input).toHaveAccessibleDescription('Please choose a JPEG, PNG, or WebP image.');
+  await expect(page.locator('#playlist-cover-upload-error')).toHaveText('Please choose a JPEG, PNG, or WebP image.');
   await input.setInputFiles({ name: 'large.png', mimeType: 'image/png', buffer: png });
   await expect(page.getByRole('img', { name: `${title} cover`, exact: true })).toBeVisible();
   await expect(page.locator('main form').getByRole('alert')).toHaveCount(0);

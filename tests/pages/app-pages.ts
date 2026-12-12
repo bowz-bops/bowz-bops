@@ -110,8 +110,11 @@ export async function openAppPage(page: Page, url: string) {
 
 export class LandingPage extends AppPage {
   constructor(page: Page) { super(page, '/'); }
-  get heading() { return this.page.getByRole('heading', { name: 'Bowz Bops', exact: true }); }
-  async choose(name: 'Sign In' | 'Create Account') { await this.page.locator('main').getByRole('button', { name, exact: true }).click(); }
+  get heading() { return new DiscoverPage(this.page).heading; }
+  async choose(name: 'Sign In' | 'Create Account') {
+    await this.page.locator('#login-dropdown').click();
+    await this.page.locator('.music-navbar').getByRole('link', { name: new RegExp(`^${name}$`, 'i') }).click();
+  }
 }
 export class DiscoverPage extends AppPage {
   constructor(page: Page) { super(page, '/discover'); }

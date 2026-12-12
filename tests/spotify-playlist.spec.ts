@@ -123,6 +123,7 @@ test('import Spotify tracks into the same saved order as manually added songs', 
   await page.getByRole('button', { name: `View ${title} playlist` }).click();
   await expect(dialog.getByTitle(`Spotify playlist for ${title}`)).toHaveCount(0);
   await expect(dialog.getByRole('listitem').locator('strong')).toHaveText(['Imported first', 'Bonus song', 'Imported second']);
+  await expect(dialog.getByRole('link', { name: 'View playlist details' })).toBeVisible();
 
   await openAppPage(page, `${baseUrl}/playlist-details?playlist=${saved.id}`);
   await expect(page.getByTitle(`Spotify playlist for ${title}`)).toHaveCount(0);

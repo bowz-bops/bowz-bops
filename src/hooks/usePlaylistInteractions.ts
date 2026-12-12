@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export function usePlaylistInteractions() {
+  const router = useRouter();
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -26,6 +28,11 @@ export function usePlaylistInteractions() {
     const active = selected.has(id);
     try {
       const response = await fetch(`/api/library/${kind}`, { method: active ? 'DELETE' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ playlistId: id }) });
+      if (response.status === 401) {
+        const returnTo = `/playlist-details?playlist=${encodeURIComponent(id)}`;
+        router.push(`/auth/signin?callbackUrl=${encodeURIComponent(returnTo)}`);
+        return;
+      }
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not save your change.');
       const update = (current: Set<string>) => { const next = new Set(current); if (active) next.delete(id); else next.add(id); return next; };

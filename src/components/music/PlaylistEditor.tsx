@@ -34,6 +34,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
   const [loading, setLoading] = useState(edit);
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
+  const [coverError, setCoverError] = useState('');
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<Track | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -77,6 +78,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
 
   function cancelCoverProcessing() {
     coverRequest.current += 1;
+    setCoverError('');
     setProcessingCover(false);
   }
 
@@ -89,17 +91,17 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       input.value = '';
       setProcessingCover(false);
-      setError('Please choose a JPEG, PNG, or WebP image.');
+      setCoverError('Please choose a JPEG, PNG, or WebP image.');
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
       input.value = '';
       setProcessingCover(false);
-      setError('Your playlist cover must be 10 MB or smaller.');
+      setCoverError('Your playlist cover must be 10 MB or smaller.');
       return;
     }
 
-    setError('');
+    setCoverError('');
     setProcessingCover(true);
     try {
       const image = await loadUploadImage(file);
@@ -149,7 +151,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
       setAnnouncement('Playlist cover selected. Finish to save it.');
     } catch (error) {
       if (request === coverRequest.current) {
-        setError(error instanceof Error ? error.message : 'We could not process that image. Please try another one.');
+        setCoverError(error instanceof Error ? error.message : 'We could not process that image. Please try another one.');
       }
     } finally {
       if (input.files?.[0] === file) input.value = '';
@@ -353,6 +355,8 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
       onChange={chooseCover}
       className="visually-hidden"
       aria-label="Choose playlist cover image"
+      aria-invalid={!!coverError}
+      aria-describedby={coverError ? 'playlist-cover-upload-error' : undefined}
     />
 
     {!edit && (
@@ -366,6 +370,8 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
         Add cover
       </Button>
     )}
+
+    {coverError && <p id="playlist-cover-upload-error" className="text-danger mt-2 mb-0" role="alert">{coverError}</p>}
 
     {edit && coverImage && (
       <Button

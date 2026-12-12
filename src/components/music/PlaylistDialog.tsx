@@ -12,6 +12,8 @@ import AlbumArt from './AlbumArt';
 export default function PlaylistDialog({ playlist, onClose }: { playlist: Playlist | null; onClose: () => void }) {
   const spotify = spotifyPlaylistUrl(playlist?.spotifyUrl);
   const linkedOnly = !!spotify && !playlist?.songs.length;
+  const previewLimit = 5;
+  const hasMoreSongs = (playlist?.songCount ?? 0) > previewLimit;
   return (
     <Modal show={!!playlist} onHide={onClose} centered size="lg" contentClassName="music-modal">
       {playlist && <>
@@ -44,7 +46,7 @@ export default function PlaylistDialog({ playlist, onClose }: { playlist: Playli
           {linkedOnly && <SpotifyPlaylistPlayer url={spotify} title={playlist.title} />}
           {!linkedOnly && <>
           <h3 className="song-preview-label">{spotify ? 'Bowz Bops track list' : 'A few tracks from this mix'}</h3>
-          <ol className="track-list">{playlist.songs.map((song, index) =>
+          <ol className="track-list">{playlist.songs.slice(0, previewLimit).map((song, index) =>
             <li key={index}>
               <div><strong>{song.title}</strong>
               <span>{song.artist}</span></div>
@@ -58,10 +60,9 @@ export default function PlaylistDialog({ playlist, onClose }: { playlist: Playli
               href={`/playlist-details?playlist=${encodeURIComponent(playlist.id)}`}
               onClick={onClose}
             >
-              {linkedOnly ? 'View playlist details' : `View full list of songs (${playlist.songCount} tracks)`} <ArrowRight />
+              {hasMoreSongs ? `View full list of songs (${playlist.songCount} tracks)` : 'View playlist details'} <ArrowRight />
             </Link>
           </div>
-          {!spotify && <p className="demo-note">Sample playlist for the M1 mockup. Music playback is not connected.</p>}
         </Modal.Body>
       </>}
     </Modal>

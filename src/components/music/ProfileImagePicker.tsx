@@ -7,8 +7,10 @@ import { Button, Form } from 'react-bootstrap';
 import { profileCoverStyle, readProfileCover } from '@/lib/profile-cover';
 import './playlist-profile.css';
 
-type Props = { kind: 'photo' | 'cover'; value: string; busy: boolean; onChange: (value: string) => void; onBusy: (busy: boolean) => void; onError: (error: string) => void };
-export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy, onError }: Props) {
+type Props = { kind: 'photo' | 'cover'; value: string; busy: boolean; onChange: (value: string) => void; onBusy: (busy: boolean) => void };
+export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy }: Props) {
+  const [uploadError, setUploadError] = useState('');
+  const errorId = `profile-${kind}-upload-error`;
   const cover = kind === 'cover';
   const label = cover ? 'Profile cover' : 'Profile picture';
   const { image: coverImage, position } = readProfileCover(cover ? value : '');
@@ -71,14 +73,14 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
     ) : (
       <Image src={value} alt={`${label} preview`} unoptimized width={96} height={96} style={{ objectFit: 'cover', borderRadius: '50%', display: 'block', marginBottom: 12, maxWidth: '100%' }} />
     ))}
-    <Form.Control type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={async (event: React.ChangeEvent<HTMLInputElement>) => {
+    <Form.Control type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-invalid={!!uploadError} aria-describedby={uploadError ? errorId : undefined} onChange={async (event: React.ChangeEvent<HTMLInputElement>) => {
       const input = event.currentTarget;
       const file = input.files?.[0];
       if (!file) return;
-      onError('');
+      setUploadError('');
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
         input.value = '';
-        onError('Choose a JPEG, PNG or WebP picture up to 10 MB.');
+        setUploadError('Choose a JPEG, PNG or WebP picture up to 10 MB.');
         return;
       }
       onBusy(true);
@@ -107,12 +109,13 @@ export default function ProfileImagePicker({ kind, value, busy, onChange, onBusy
         context.drawImage(image, (image.naturalWidth - sw) / 2, (image.naturalHeight - sh) / 2, sw, sh, 0, 0, width, height);
         onChange(canvas.toDataURL('image/webp', 0.85));
       } catch (error) {
-        onError(error instanceof Error ? error.message : 'Could not prepare this picture.');
+        setUploadError(error instanceof Error ? error.message : 'Could not prepare this picture.');
       } finally {
         input.value = '';
         onBusy(false);
       }
     }} />
-    {!!value && <Button variant="outline-secondary" className="mt-2" disabled={busy} onClick={() => onChange('')}>{cover ? 'Remove cover' : 'Remove picture'}</Button>}
+    {uploadError && <p id={errorId} className="text-danger mt-2 mb-0" role="alert">{uploadError}</p>}
+    {!!value && <Button variant="outline-secondary" className="mt-2" disabled={busy} onClick={() => { setUploadError(''); onChange(''); }}>{cover ? 'Remove cover' : 'Remove picture'}</Button>}
   </Form.Group>;
 }
