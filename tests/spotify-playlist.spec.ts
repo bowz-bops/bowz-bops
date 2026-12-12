@@ -15,9 +15,11 @@ test('share a Spotify playlist without entering tracks and edit its description'
   const form = new PlaylistFormPage(page, '/create-playlist');
   const title = 'Spotify-linked campus mix';
   const description = 'A playlist for the walk across campus.';
-  const linkField = page.getByLabel('Spotify playlist link (optional)', { exact: true });
-  const descriptionField = page.getByLabel('Description (optional)', { exact: true });
+  const linkField = form.spotifyPlaylistLink;
+  const descriptionField = form.description;
   await form.name.fill(title);
+  await form.finish();
+  await expect(form.error).toContainText('Add at least one song or paste a Spotify playlist link');
   await linkField.fill('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
   await form.finish();
   await expect(form.error).toContainText('Enter a valid Spotify playlist link');
