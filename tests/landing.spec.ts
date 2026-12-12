@@ -28,6 +28,10 @@ test('shared navigation opens public pages and the protected library requests si
   await page.locator('.music-navbar').getByRole('link', { name: 'My Playlists', exact: true }).click();
   await expect(page).toHaveURL(/\/auth\/signin(?:\?|$)/);
   await expect(page.getByRole('heading', { name: 'Sign In', exact: true })).toBeVisible();
+  const logo = page.locator('.music-navbar').getByRole('link', { name: /Bowz Bops/ });
+  await expect(logo).toHaveAttribute('href', '/discover');
+  await logo.click();
+  await expect(page).toHaveURL(`${baseUrl}/discover`);
 });
 
 test('Create Playlist requires sign-in through direct access and navbar navigation', async ({ page }) => {
