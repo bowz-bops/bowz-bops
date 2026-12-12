@@ -7,6 +7,8 @@ import type { Playlist } from '@/lib/mockups/playlists';
 import AlbumArt from './AlbumArt';
 
 export default function PlaylistDialog({ playlist, onClose }: { playlist: Playlist | null; onClose: () => void }) {
+  const previewLimit = 5;
+  const hasMoreSongs = (playlist?.songCount ?? 0) > previewLimit;
   return (
     <Modal show={!!playlist} onHide={onClose} centered size="lg" contentClassName="music-modal">
       {playlist && <>
@@ -37,8 +39,8 @@ export default function PlaylistDialog({ playlist, onClose }: { playlist: Playli
             </div>
           </div>
           <h3 className="song-preview-label">A few tracks from this mix</h3>
-          <ol className="track-list">{playlist.songs.map((song) => 
-            <li key={song.title}>
+          <ol className="track-list">{playlist.songs.slice(0, previewLimit).map((song, index) =>
+            <li key={index}>
               <div><strong>{song.title}</strong>
               <span>{song.artist}</span></div>
               <span>{song.duration}</span>
@@ -50,10 +52,9 @@ export default function PlaylistDialog({ playlist, onClose }: { playlist: Playli
               href={`/playlist-details?playlist=${encodeURIComponent(playlist.id)}`}
               onClick={onClose}
             >
-              View full list of songs ({playlist.songCount} tracks) <ArrowRight />
+              {hasMoreSongs ? `View full list of songs (${playlist.songCount} tracks)` : 'View playlist details'} <ArrowRight />
             </Link>
           </div>
-          <p className="demo-note">Sample playlist for the M1 mockup. Music playback is not connected.</p>
         </Modal.Body>
       </>}
     </Modal>

@@ -75,7 +75,8 @@ test('profile picture uploads persist on private/public profiles, reject invalid
   await openAppPage(page, `${baseUrl}/my-playlists`);
   await new ProfilePage(page).edit();
   await form.getByLabel('Profile picture', { exact: true }).setInputFiles({ name: 'large.png', mimeType: 'image/png', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) });
-  await expect(form.getByRole('alert')).toContainText('up to 10 MB');
+  await expect(form.getByLabel('Profile picture', { exact: true })).toHaveAccessibleDescription(/up to 10 MB/);
+  await expect(form.locator('#profile-photo-upload-error')).toContainText('up to 10 MB');
   await form.getByRole('button', { name: 'Remove picture' }).click();
   await new ProfilePage(page).save();
   await expect(form).toHaveCount(0);
