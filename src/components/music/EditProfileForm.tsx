@@ -38,7 +38,7 @@ export default function EditProfileForm({ profile }: { profile: LibraryProfile }
       }
     }}>
       <p className="muted">Profile details and images are public. Never add private contact information.</p>
-      {(['photo', 'cover'] as const).map((kind) => <ProfileImagePicker key={kind} kind={kind} value={kind === 'photo' ? draft.photo : draft.background} busy={savingProfile || photoLoading} onBusy={setPhotoLoading} onError={setProfileError} onChange={(value) => setDraft((current) => ({ ...current, [kind === 'photo' ? 'photo' : 'background']: value }))} />)}
+      {(['photo', 'cover'] as const).map((kind) => <ProfileImagePicker key={kind} kind={kind} value={kind === 'photo' ? draft.photo : draft.background} busy={savingProfile || photoLoading} onBusy={setPhotoLoading} onChange={(value) => setDraft((current) => ({ ...current, [kind === 'photo' ? 'photo' : 'background']: value }))} />)}
       {photoLoading && <p role="status">Reading picture…</p>}
       <Form.Group className="mb-3" controlId="profile-name">
         <Form.Label>Display name</Form.Label>

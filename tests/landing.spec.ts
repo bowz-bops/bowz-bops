@@ -3,9 +3,10 @@ import { openAppPage } from './pages/app-pages';
 import { test, expect } from '@playwright/test';
 const baseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
 
-test('landing page identifies the app and opens sign-in and registration', async ({ page }) => {
+test('signed-out visitors land on Discover Music and can open sign-in and registration', async ({ page }) => {
   const landing = new LandingPage(page);
   await landing.open();
+  await expect(page).toHaveURL(`${baseUrl}/discover`);
   await expect(landing.heading).toBeVisible();
   await landing.choose('Sign In');
   await expect(page).toHaveURL(`${baseUrl}/auth/signin`);

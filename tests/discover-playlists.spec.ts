@@ -128,9 +128,28 @@ test('opens PlaylistDialog with track list, links to PlaylistDetails, and opens 
     `Second Track ${key}`,
   ]);
 
-  // Follow link to PlaylistDetails page.
-  const detailsLink = discover.dialog.getByRole('link', { name: /View full list of songs/i });
+  await expect(discover.dialog.getByRole('link', { name: 'View playlist details' })).toBeVisible();
+  await discover.dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(discover.dialog).toHaveCount(0);
+  await data.db.song.createMany({ data: Array.from({ length: 4 }, (_, index) => ({
+    playlistId: data.topPlaylistId, name: `More track ${index + 3}`, artist: 'Fixture artist',
+    link: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC', order: index + 3,
+  })) });
+  await page.reload();
+  await discover.openView(topCard);
+  await expect(discover.dialog.locator('.track-list li')).toHaveCount(5);
+  await expect(discover.dialog.getByText('More track 6')).toHaveCount(0);
+  const detailsLink = discover.dialog.getByRole('link', { name: 'View full list of songs (6 tracks)' });
   await expect(detailsLink).toHaveAttribute('href', `/playlist-details?playlist=${data.topPlaylistId}`);
   await detailsLink.click();
-  await expect(page).toHaveURL(`${baseUrl}/playlist-details?playlist=${data.topPlaylistId}`);
+  const detailsUrl = `/playlist-details?playlist=${data.topPlaylistId}`;
+  await expect(page).toHaveURL(`${baseUrl}${detailsUrl}`);
+  await expect(page.getByText('More track 6', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Save playlist', exact: true }).click();
+  await expect(page).toHaveURL(`${baseUrl}/auth/signin?callbackUrl=${encodeURIComponent(detailsUrl)}`);
+  const signIn = new SignInPage(page);
+  await signIn.fill(data.email, 'DiscoverTest123!');
+  await signIn.submit();
+  await expect(page).toHaveURL(`${baseUrl}${detailsUrl}`);
 });

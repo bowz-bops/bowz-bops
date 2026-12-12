@@ -24,7 +24,7 @@ test('registration creates the linked profile, then sign-out and sign-in return 
     await signOut.openFromMenu();
     await expect(page).toHaveURL(`${baseUrl}/auth/signout`);
     await signOut.confirm();
-    await expect(page).toHaveURL(`${baseUrl}/`);
+    await expect(page).toHaveURL(`${baseUrl}/discover`);
     await expect(page.locator('#login-dropdown')).toHaveText(/^\s*sign in\s*$/i);
     await expect.poll(async () => (await page.request.get(`${baseUrl}/api/library`)).status()).toBe(401);
     await new SignInPage(page).signIn(email.toUpperCase(), password);
