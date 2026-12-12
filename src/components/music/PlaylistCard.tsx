@@ -12,7 +12,7 @@ export default function PlaylistCard({ playlist, saved, saving, onView, onEdit, 
   <div className="album-art playlist-custom-cover"> <img src={playlist.coverImage} alt={`${playlist.title} playlist cover`} /> <span className="art-title">{playlist.title}</span> </div> ) : ( <AlbumArt playlist={playlist} /> )} <span className="cover-open"><ArrowUpRight /></span></button>
       <div className="playlist-card-body"><div className="card-category-row"><span className="category-pill">{playlist.category}</span><span className="card-likes"><Heart aria-label="likes" /> {playlist.likes}</span></div>
         <h3><button onClick={onView}>{playlist.title}</button></h3>
-        <p>{saved ? `by ${playlist.creator} · ` : ''}{playlist.songCount} songs <span>·</span> {playlist.duration}</p>
+        <p>{saved ? `by ${playlist.creator} · ` : ''}{playlist.spotifyUrl && !playlist.songCount ? 'Spotify playlist' : `${playlist.songCount} songs · ${playlist.duration}`}</p>
         <div className="card-actions"><button onClick={onView}>View <ArrowUpRight /></button>{saved ? <button disabled={saving} onClick={onUnsave} aria-label={`Remove ${playlist.title} from saved playlists`}><BookmarkCheckFill /> Saved</button> : <button onClick={onEdit}><Pencil /> Edit</button>}<button onClick={onShare}><Share /> Share</button></div>
       </div>
     </article>

@@ -85,6 +85,8 @@ model Playlist {
   likes      Int @default(0)
   owner      String
   coverImage  String?
+  spotifyUrl  String?
+  description String?
   comments   Comment[]     
   savedBy    Profile[]
   likedBy Profile[] @relation("PlaylistLikes")

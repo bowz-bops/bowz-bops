@@ -105,7 +105,8 @@ export default async function DiscoverPage({
         duration: formatPlaylistDuration(dbPlaylist.songs),
         art: resolveArtStyle(dbPlaylist.category, dbPlaylist.id),
         caption: `${dbPlaylist.category.toUpperCase()} SELECTS`,
-        description: `${dbPlaylist.category} playlist curated by ${creator}.`,
+        spotifyUrl: dbPlaylist.spotifyUrl,
+        description: dbPlaylist.description || `${dbPlaylist.category} playlist curated by ${creator}.`,
         songs: dbPlaylist.songs.map((song) => ({
           title: song.name,
           artist: song.artist,

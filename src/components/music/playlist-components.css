@@ -380,6 +380,14 @@
   padding: 24px;
 }
 
+@media (max-width: 360px) {
+  /* Spotify's audio embed needs at least 280px on a 320px screen. */
+  .music-modal .spotify-playlist-frame {
+    width: calc(100% + 24px);
+    margin-inline: -12px;
+  }
+}
+
 .music-modal .form-control {
   background: #fffef9;
   border-color: #dce2d3;

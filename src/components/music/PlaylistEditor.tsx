@@ -1,7 +1,7 @@
 'use client';
 
 import { loadUploadImage } from '@/lib/browser-image';
-import { spotifyTrackUrl } from '@/lib/spotify-links';
+import { spotifyPlaylistUrl, spotifyTrackUrl } from '@/lib/spotify-links';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -16,7 +16,7 @@ import './playlist-editor.css';
 type Track = SongDraft & { key: string };
 type Draft = Omit<PlaylistDraft, 'songs'> & { songs: Track[] };
 const blankSong = (): SongDraft => ({ name: '', artist: '', year: '', genre: '', link: '', duration: '' });
-const blankPlaylist = (): Draft => ({ name: '', category: 'Studying', visibility: 'public', songs: [] });
+const blankPlaylist = (): Draft => ({ name: '', category: 'Studying', visibility: 'public', description: '', spotifyUrl: '', songs: [] });
 
 export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
   const router = useRouter();
@@ -27,6 +27,9 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
   const [lookingUpSong, setLookingUpSong] = useState(false);
   const [lookupMessage, setLookupMessage] = useState('');
   const songRevision = useRef(0);
+  const [importing, setImporting] = useState(false);
+  const [importMessage, setImportMessage] = useState('');
+  const playlistImport = useRef<AbortController | null>(null);
   const [id, setId] = useState<number | null>(null);
   const [loading, setLoading] = useState(edit);
   const [loadError, setLoadError] = useState('');
@@ -63,7 +66,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
         const loadedCover = p.coverImage ?? null;
         setCoverImage(loadedCover);
         originalCoverImage.current = loadedCover;
-        const loaded: Draft = { name: p.name, category: p.category, visibility: p.visibility, songs: p.songs.map((s: { songId: number; name: string; artist: string; year: number | null; genre: string | null; link: string; duration: number | null }) => ({
+        const loaded: Draft = { name: p.name, category: p.category, visibility: p.visibility, description: p.description ?? '', spotifyUrl: p.spotifyUrl ?? '', songs: p.songs.map((s: { songId: number; name: string; artist: string; year: number | null; genre: string | null; link: string; duration: number | null }) => ({
           key: String(s.songId), name: s.name, artist: s.artist, year: s.year?.toString() || '', genre: s.genre || '', link: s.link || '', duration: s.duration?.toString() || '',
         })) };
         original.current = loaded; setDraft(loaded);
@@ -191,6 +194,56 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
     }
   }
 
+  function cancelPlaylistImport() {
+    playlistImport.current?.abort();
+    playlistImport.current = null;
+    setImporting(false);
+    setImportMessage('');
+  }
+
+  async function importPlaylist() {
+    const link = spotifyPlaylistUrl(draft.spotifyUrl);
+    if (!link) {
+      setImportMessage('Paste a valid Spotify playlist link first.');
+      return;
+    }
+    const controller = new AbortController();
+    playlistImport.current = controller;
+    setImporting(true);
+    setImportMessage('');
+    try {
+      const response = await fetch(`/api/spotify/playlist?url=${encodeURIComponent(link)}`, { signal: controller.signal });
+      const data: { tracks?: SongDraft[]; embedOnly?: boolean; error?: string } = await response.json();
+      if (!response.ok || !data.tracks) throw new Error(data.error);
+      if (controller.signal.aborted) return;
+
+      const existing = new Set(draft.songs.map((track) => spotifyTrackUrl(track.link)));
+      const room = 200 - draft.songs.length;
+      const added: Track[] = [];
+      for (const track of data.tracks) {
+        if (added.length >= room) break;
+        const trackLink = spotifyTrackUrl(track.link);
+        if (!trackLink || existing.has(trackLink)) continue;
+        existing.add(trackLink);
+        added.push({ ...track, key: crypto.randomUUID() });
+      }
+      setDraft((current) => ({ ...current, songs: [...added, ...current.songs] }));
+      const result = added.length
+        ? `Added ${added.length} Spotify tracks to the track list.`
+        : room > 0 ? 'These Spotify tracks are already in your list.' : 'The track list already has 200 songs.';
+      setImportMessage(data.embedOnly && data.tracks.length >= 100 && room > 0
+        ? `${result} Only the first 100 tracks were available from the Spotify player.` : result);
+    } catch (error) {
+      if (!controller.signal.aborted) setImportMessage(error instanceof Error && error.message
+        ? error.message : 'Spotify tracks could not be imported. You can still save the playlist link.');
+    } finally {
+      if (playlistImport.current === controller) {
+        playlistImport.current = null;
+        setImporting(false);
+      }
+    }
+  }
+
   function addSong() {
     try {
       validateSong(song);
@@ -206,7 +259,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
   }
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (processingCover || busy) return;
+    if (processingCover || importing || busy) return;
     setError('');
     try {
       if (Object.values(song).some((value) => value.trim())) throw new Error('Add the song you are entering to the track list, or clear its fields before finishing.');
@@ -408,11 +461,32 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
               </Form.Select>
             </Form.Group>
           </Col>
+          <Col xs={12}>
+            <Form.Group controlId="spotify-playlist-link">
+              <Form.Label>Spotify playlist link (optional)</Form.Label>
+              <Form.Control type="url" value={draft.spotifyUrl} maxLength={500}
+                placeholder="https://open.spotify.com/playlist/…"
+                aria-describedby="spotify-playlist-help"
+                onChange={(e) => { cancelPlaylistImport(); setDraft({ ...draft, spotifyUrl: e.target.value }); }} />
+              <Button type="button" variant="outline-secondary" className="d-block mt-2"
+                disabled={importing} onClick={importPlaylist}>{importing ? 'Importing…' : 'Import Spotify tracks'}</Button>
+              {importMessage && <p className="mt-2 mb-0" role="status">{importMessage}</p>}
+              <Form.Text id="spotify-playlist-help">Paste a shareable link to show the Spotify player. Import tracks to combine them with songs you add here. Bowz Bops saves up to 200 songs per playlist.</Form.Text>
+            </Form.Group>
+          </Col>
+          <Col xs={12}>
+            <Form.Group controlId="playlist-description">
+              <Form.Label>Description (optional)</Form.Label>
+              <Form.Control as="textarea" rows={3} value={draft.description} maxLength={500}
+                onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+            </Form.Group>
+          </Col>
         </Row>
       </Card.Body>
     </Card>
   </Col>
 </Row>
+          <fieldset disabled={importing} aria-busy={importing}>
           <Card className="mb-4 shadow-sm p-3"><Card.Body>
             <h2 className="h3">Add Song</h2>
             {fields(song, (key, value) => {
@@ -433,7 +507,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
               {draft.songs.map((track, index) => <li key={track.key} className="list-group-item" draggable
                 onDragStart={(e) => { dragged.current = track.key; e.dataTransfer.setData('text/plain', track.key); }}
                 onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => { e.preventDefault(); const from = draft.songs.findIndex((s) => s.key === dragged.current); if (from >= 0) move(from, index); dragged.current = null; }}>
+                onDrop={(e) => { e.preventDefault(); const from = draft.songs.findIndex((s) => s.key === dragged.current); if (!importing && from >= 0) move(from, index); dragged.current = null; }}>
                 <h3 className="h5">{index + 1}. {track.name}</h3><p>{track.artist}</p>
                 <div className="d-flex gap-2 flex-wrap mb-2">
                   <Button type="button" variant="light" disabled={index === 0} aria-label={`Move up track ${index + 1}`} onClick={() => move(index, index - 1)}>Move up</Button>
@@ -447,6 +521,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
               </li>)}
             </ol>
           </section>
+          </fieldset>
           {preview && <section aria-label="Spotify preview" className="mb-3">
             <iframe title={`Spotify preview for ${preview.name}`} src={preview.link.replace('/track/', '/embed/track/')} width="100%" height="152" style={{ border: 0 }} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" />
             <a href={preview.link} target="_blank" rel="noopener noreferrer">Open in Spotify</a>
@@ -455,10 +530,10 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
           {error && <p className="text-danger" role="alert">{error}</p>}
           <p className="visually-hidden" role="status">{announcement}</p>
           <div className="d-flex gap-3">
-            <Button type="submit" className="primary-music-button" disabled={processingCover}>
+            <Button type="submit" className="primary-music-button" disabled={processingCover || importing}>
               {processingCover ? 'Processing cover…' : busy ? 'Saving…' : 'Finish'}
             </Button>
-            <Button variant="light" type="button" onClick={() => { cancelCoverProcessing(); setDraft(original.current); setCoverImage(originalCoverImage.current); clearSong(); setPreview(null); setError(''); setAnnouncement('Playlist reset.'); }}>Reset</Button>
+            <Button variant="light" type="button" onClick={() => { cancelCoverProcessing(); cancelPlaylistImport(); setDraft(original.current); setCoverImage(originalCoverImage.current); clearSong(); setPreview(null); setError(''); setAnnouncement('Playlist reset.'); }}>Reset</Button>
           </div>
         </fieldset>
       </Form>}

@@ -54,6 +54,8 @@ export class PlaylistFormPage extends AppPage {
   get name() { return this.page.getByLabel('Name', { exact: true }); }
   get category() { return this.page.getByLabel('Category', { exact: true }); }
   get visibility() { return this.page.getByLabel('Visibility', { exact: true }); }
+  get spotifyPlaylistLink() { return this.page.getByLabel('Spotify playlist link (optional)', { exact: true }); }
+  get description() { return this.page.getByLabel('Description (optional)', { exact: true }); }
   get tracks() { return this.page.getByRole('list', { name: 'Playlist tracks', exact: true }).getByRole('listitem'); }
   get error() { return this.page.locator('main form').getByRole('alert'); }
 
