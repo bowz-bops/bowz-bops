@@ -14,7 +14,7 @@ export function validateSong(value: unknown) {
   if (year !== null && (!Number.isInteger(year) || year < 1000 || year > 9999)) throw new Error('Enter a four-digit year or leave it blank.');
   if (genre && genre.length > 100) throw new Error('Genres must be 100 characters or fewer.');
   const link = spotifyTrackUrl(text('link'));
-  if (!link) throw new Error('Every song needs a valid Spotify track link (https://open.spotify.com/track/…).');
+  if (!link) throw new Error('Please enter a valid Spotify track link for every song.');
   const duration = song.duration === '' || song.duration == null ? null : Number(song.duration);
   if (duration !== null && (!Number.isInteger(duration) || duration < 1 || duration > 86400)) throw new Error('Duration must be whole seconds from 1 to 86400, or blank.');
   return { name, artist, year, genre, link, duration };

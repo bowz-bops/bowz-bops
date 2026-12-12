@@ -31,6 +31,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
   const [loading, setLoading] = useState(edit);
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
+  const [songError, setSongError] = useState('');
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<Track | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -158,6 +159,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
     songRevision.current += 1;
     setSong(blankSong());
     setLookupMessage('');
+    setSongError('');
   }
 
   async function lookupSong() {
@@ -194,14 +196,25 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
       validateSong(song);
       if (draft.songs.length >= 200) throw new Error('A playlist can contain up to 200 songs.');
       setDraft((p) => ({ ...p, songs: [...p.songs, { ...song, key: crypto.randomUUID() }] }));
-      clearSong(); setError(''); setAnnouncement(`Added ${song.name}.`);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Check the song fields.'); }
+      clearSong(); setSongError(''); setAnnouncement(`Added ${song.name}.`);
+    } catch (e) { setSongError(e instanceof Error ? e.message : 'Check the song fields.'); }
   }
   function move(from: number, to: number) {
     if (to < 0 || to >= draft.songs.length || from === to) return;
     setDraft((p) => { const songs = [...p.songs]; const [track] = songs.splice(from, 1); songs.splice(to, 0, track); return { ...p, songs }; });
     setAnnouncement(`Moved ${draft.songs[from].name} to position ${to + 1}.`);
   }
+  function resetForm() {
+  const hasUnsavedChanges =
+    JSON.stringify(draft) !== JSON.stringify(original.current) ||
+    JSON.stringify(song) !== JSON.stringify(blankSong()) ||
+    coverImage !== originalCoverImage.current;
+
+  if ( hasUnsavedChanges &&
+    !window.confirm( 'Are you sure you want to reset? All unsaved playlist and song changes will be lost.' ) ) {
+    return;
+  } cancelCoverProcessing(); setDraft(original.current); setCoverImage(originalCoverImage.current); clearSong(); setPreview(null); setError(''); setAnnouncement('Playlist changes have been reset.');
+}
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (processingCover || busy) return;
@@ -216,7 +229,8 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not save playlist.');
       const savedId = edit ? id : result.playlistId;
-      router.push(`/my-playlists?playlist=${savedId}`);
+      setAnnouncement( edit ? 'Playlist updated successfully! Redirecting…' : 'Playlist created successfully! Redirecting…' );
+      window.setTimeout(() => { router.push(`/my-playlists?playlist=${savedId}`); }, 700);
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not save your playlist. Please try again.'); setBusy(false); }
   }
   function fields(value: SongDraft, update: (key: keyof SongDraft, value: string) => void, prefix: string, track?: number) {
@@ -227,7 +241,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
       ] as const).map(([key, label, type]) => <Col xs={12} md={key === 'link' ? 12 : 6} key={key}>
         <Form.Group controlId={`${prefix}-${key}`}>
           <Form.Label>{label}{['name', 'artist', 'link'].includes(key) && <span aria-hidden="true"> *</span>}</Form.Label>
-          <Form.Control type={type} aria-label={track === undefined ? label : `${label} for track ${track}`}
+          <Form.Control required={['name', 'artist', 'link'].includes(key)} type={type} aria-label={track === undefined ? label : `${label} for track ${track}`}
             value={value[key]} onChange={(e) => update(key, e.target.value)}
             maxLength={key === 'link' ? 2048 : key === 'genre' ? 100 : 200}
             min={key === 'year' ? 1000 : key === 'duration' ? 1 : undefined}
@@ -250,14 +264,9 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
   <div className="playlist-cover-picker">
     <div className="playlist-cover-preview">
       {coverImage ? (
-        <img
-          src={coverImage}
-          alt={`${draft.name || 'Playlist'} cover`}
-          className="playlist-cover-image"
-        />
+        <img src={coverImage} alt={`${draft.name || 'Playlist'} cover`} className="playlist-cover-image" />
       ) : edit && fallbackArtwork ? (
-        <AlbumArt
-          playlist={
+        <AlbumArt playlist={
             {
               id: String(id ?? ''),
               title: draft.name || 'Playlist',
@@ -274,84 +283,27 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
             } as Playlist
           }
         />
-      ) : (
-        <div className="playlist-cover-placeholder">
-          <ImageIcon size={42} />
-        </div>
+      ) : ( <div className="playlist-cover-placeholder"> <ImageIcon size={42} /> </div>
       )}
-
-      {edit && (
-        <button
-          type="button"
-          className="playlist-cover-edit"
-          onClick={() => coverInput.current?.click()}
-          aria-label="Edit playlist cover"
-        >
-          <PencilFill size={13} />
-          <span>Edit</span>
-        </button>
-      )}
+      {edit && ( <button type="button" className="playlist-cover-edit" onClick={() => coverInput.current?.click()} aria-label="Edit playlist cover" ><PencilFill size={13} /> <span>Edit</span> </button> )}
     </div>
 
-    <input
-      ref={coverInput}
-      type="file"
-      accept="image/jpeg,image/png,image/webp"
-      onChange={chooseCover}
-      className="visually-hidden"
-      aria-label="Choose playlist cover image"
-    />
-
+    <input ref={coverInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseCover} className="visually-hidden" aria-label="Choose playlist cover image" />
     {!edit && (
-      <Button
-        type="button"
-        variant="outline-secondary"
-        className="playlist-add-cover-button"
-        onClick={() => coverInput.current?.click()}
-      >
-        <ImageIcon className="me-2" />
-        Add cover
-      </Button>
+      <Button type="button" variant="outline-secondary" className="playlist-add-cover-button"
+        onClick={() => coverInput.current?.click()} > <ImageIcon className="me-2" /> Add cover </Button>
     )}
 
     {edit && coverImage && (
-      <Button
-        type="button"
-        variant="outline-danger"
-        size="sm"
-        className="mt-2"
-        onClick={() => {
-          cancelCoverProcessing();
-          setCoverImage(null);
-          setError('');
-          setAnnouncement('Custom cover removed. Generated artwork will be used.');
-        }}
-      >
-        <Trash className="me-1" />
-        Remove cover
-      </Button>
+      <Button type="button" variant="outline-danger" size="sm" className="mt-2"
+        onClick={() => { cancelCoverProcessing(); setCoverImage(null); setError(''); setAnnouncement('Custom cover removed. Generated artwork will be used.'); }} ><Trash className="me-1" /> Remove cover </Button>
     )}
 
     {!edit && coverImage && (
       <div className="d-flex gap-2 mt-2">
-        <Button
-          type="button"
-          variant="outline-secondary"
-          size="sm"
-          onClick={() => coverInput.current?.click()}
-        >
-          Replace
-        </Button>
-        <Button
-          type="button"
-          variant="outline-danger"
-          size="sm"
-          onClick={() => { cancelCoverProcessing(); setCoverImage(null); }}
-        >
-          Remove
-        </Button>
-      </div>
-    )}
+        <Button type="button" variant="outline-secondary" size="sm" onClick={() => coverInput.current?.click()} > Replace </Button>
+        <Button type="button" variant="outline-danger" size="sm" onClick={() => { cancelCoverProcessing(); setCoverImage(null); }} > Remove </Button> 
+      </div> )}
   </div>
 </Col>
 
@@ -365,7 +317,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
           <Col xs={12} md={6}>
             <Form.Group controlId="playlist-name">
               <Form.Label>Name *</Form.Label>
-              <Form.Control
+              <Form.Control required
                 aria-label="Name"
                 value={draft.name}
                 maxLength={100}
@@ -377,7 +329,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
           <Col xs={12} md={3}>
             <Form.Group controlId="playlist-category">
               <Form.Label>Category *</Form.Label>
-              <Form.Select
+              <Form.Select required
                 aria-label="Category"
                 value={draft.category}
                 onChange={(e) => setDraft({ ...draft, category: e.target.value })}
@@ -390,7 +342,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
           <Col xs={12} md={3}>
             <Form.Group controlId="playlist-visibility">
               <Form.Label>Visibility *</Form.Label>
-              <Form.Select
+              <Form.Select required
                 aria-label="Visibility"
                 value={draft.visibility}
                 onChange={(e) =>
@@ -411,13 +363,14 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
             <h2 className="h3">Add Song</h2>
             {fields(song, (key, value) => {
               if (key === 'link') setLookupMessage('');
-              setSong((current) => ({ ...current, [key]: value }));
+              setSong((current) => ({ ...current, [key]: value })); setSongError(''); setAnnouncement('');
             }, 'add')}
             <Button type="button" variant="outline-secondary" className="mt-2" disabled={lookingUpSong} onClick={lookupSong}>
               {lookingUpSong ? 'Looking up Spotify track…' : 'Fill from Spotify'}
             </Button>
             {lookupMessage && <p className="mt-2 mb-0" role="status">{lookupMessage}</p>}
             <div className="d-flex gap-2 mt-3"><Button type="button" onClick={addSong} aria-label="Add song to list">Add song to list</Button><Button variant="light" type="button" onClick={clearSong}>Clear song fields</Button></div>
+            {songError && (<p data-testid="song-error" className="text-danger mt-2" role="alert">{songError}</p>)}
           </Card.Body></Card>
           <section aria-labelledby="playlist-tracks-heading">
             <h2 id="playlist-tracks-heading">Playlist Tracks ({draft.songs.length})</h2>
@@ -432,7 +385,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
                 <div className="d-flex gap-2 flex-wrap mb-2">
                   <Button type="button" variant="light" disabled={index === 0} aria-label={`Move up track ${index + 1}`} onClick={() => move(index, index - 1)}>Move up</Button>
                   <Button type="button" variant="light" disabled={index === draft.songs.length - 1} aria-label={`Move down track ${index + 1}`} onClick={() => move(index, index + 1)}>Move down</Button>
-                  <Button type="button" variant="outline-danger" aria-label={`Remove track ${index + 1}`} onClick={() => setDraft({ ...draft, songs: draft.songs.filter((s) => s.key !== track.key) })}>Remove</Button>
+                  <Button type="button" variant="outline-danger" aria-label={`Remove track ${index + 1}`} onClick={() => {setDraft((draft) =>({ ...draft, songs: draft.songs.filter((s) => s.key !== track.key) })); setAnnouncement(`Removed ${track.name} from the playlist.`);}}>Remove</Button>
                   <Button type="button" variant="light" onClick={() => { try { const valid = validateSong(track); setPreview({ ...track, link: valid.link }); setError(''); } catch (e) { setError(e instanceof Error ? e.message : 'Check song fields.'); } }}>Preview on Spotify</Button>
                 </div>
                 <details><summary>Edit track {index + 1}</summary>
@@ -447,12 +400,12 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
             <Button variant="light" type="button" onClick={() => setPreview(null)}>Close preview</Button>
           </section>}
           {error && <p className="text-danger" role="alert">{error}</p>}
-          <p className="visually-hidden" role="status">{announcement}</p>
+          <p className="text-success" role="status">{announcement}</p>
           <div className="d-flex gap-3">
             <Button type="submit" className="primary-music-button" disabled={processingCover}>
               {processingCover ? 'Processing cover…' : busy ? 'Saving…' : 'Finish'}
             </Button>
-            <Button variant="light" type="button" onClick={() => { cancelCoverProcessing(); setDraft(original.current); setCoverImage(originalCoverImage.current); clearSong(); setPreview(null); setError(''); setAnnouncement('Playlist reset.'); }}>Reset</Button>
+            <Button variant="light" type="button" onClick={resetForm}>Reset</Button>
           </div>
         </fieldset>
       </Form>}

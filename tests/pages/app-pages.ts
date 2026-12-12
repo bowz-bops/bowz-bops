@@ -56,6 +56,7 @@ export class PlaylistFormPage extends AppPage {
   get visibility() { return this.page.getByLabel('Visibility', { exact: true }); }
   get tracks() { return this.page.getByRole('list', { name: 'Playlist tracks', exact: true }).getByRole('listitem'); }
   get error() { return this.page.locator('main form').getByRole('alert'); }
+  get songError() { return this.page.getByTestId('song-error'); }
 
   songField(label: string, trackNumber?: number) {
     const name = trackNumber === undefined ? label : `${label} for track ${trackNumber}`;

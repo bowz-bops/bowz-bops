@@ -45,3 +45,45 @@ test('missing IDs, unauthenticated reads and cross-account edits cannot modify a
   expect((await page.request.put(`${baseUrl}/api/playlists/${library.ownId}`, { data: { name: 'Bad update', songs: [] } })).status()).toBe(400);
   expect((await library.db.playlist.findUniqueOrThrow({ where: { id: library.ownId } })).name).toBe('My test mix');
 });
+
+test('Edit preserves all changes when saving fails', async ({ page, library }) => {
+  await login(page, library.email);
+  await openAppPage(page, `${baseUrl}/edit-playlist?playlist=${library.ownId}`);
+  const form = new PlaylistFormPage(page, '/edit-playlist');
+
+  await form.name.fill('Changes should be preserved');
+  await form.songField('Song Name', 1).fill('Edited song title');
+  await form.songField('Duration in seconds (optional)', 1).fill('180');
+
+  await page.route(`**/api/playlists/${library.ownId}`, async (route) => {
+    if (route.request().method() === 'PUT') { await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Test save failure.' }), }); 
+  } else { await route.continue(); }  });
+
+  await form.finish();
+  await expect(form.error).toContainText('Test save failure.');
+
+  await expect(form.name).toHaveValue('Changes should be preserved');
+  await expect(form.songField('Song Name', 1)).toHaveValue('Edited song title');
+  await expect(form.songField('Duration in seconds (optional)', 1)).toHaveValue('180');
+
+  const saved = await library.db.playlist.findUniqueOrThrow({ where: { id: library.ownId }, include: { songs: { orderBy: { order: 'asc' } } }, });
+  expect(saved.name).toBe('My test mix');
+  expect(saved.songs[0].name).toBe('Same title');
+  expect(saved.songs[0].duration).toBe(60);
+});
+
+for (const width of [1280, 375]) {
+  test(`Edit playlist is usable at ${width}px width`, async ({ page, library }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await login(page, library.email);
+    await openAppPage(page, `${baseUrl}/edit-playlist?playlist=${library.ownId}`);
+
+    await expect(page.getByRole('heading', { name: 'Edit playlist' })).toBeVisible();
+    await expect(page.getByLabel('Name')).toBeVisible();
+    await expect(page.getByLabel('Song Name')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();
+
+    const hasHorizontalOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth );
+    expect(hasHorizontalOverflow).toBe(false);
+  });
+}
