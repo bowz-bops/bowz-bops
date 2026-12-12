@@ -1,8 +1,10 @@
 'use client';
 
+import SpotifyPlaylistPlayer from './SpotifyPlaylistPlayer';
+
 import { useState } from 'react';
 import { Button, Modal } from 'react-bootstrap';
-import { spotifyTrackUrl } from '@/lib/spotify-links';
+import { spotifyPlaylistUrl, spotifyTrackUrl } from '@/lib/spotify-links';
 import type { LibraryPlaylist } from '@/lib/library-types';
 
 // Fisher–Yates shuffles a copy. Track IDs distinguish repeated song titles.
@@ -15,7 +17,9 @@ export function shuffleTracks<T>(tracks: readonly T[]): T[] {
   return shuffled;
 }
 
-export default function LibraryDialog({ playlist, saved, onSave, onClose, busy, error }: { playlist: LibraryPlaylist; saved: boolean; onSave: () => void; onClose: () => void; busy: boolean; error: string }) {
+export default function LibraryDialog({ playlist, canSave, saved, onSave, onClose, busy, error }: { playlist: LibraryPlaylist; canSave: boolean; saved: boolean; onSave: () => void; onClose: () => void; busy: boolean; error: string }) {
+  const spotifyPlaylist = spotifyPlaylistUrl(playlist.spotifyUrl);
+  const linkedOnly = !!spotifyPlaylist && !playlist.songs.length;
   const [tracks, setTracks] = useState(playlist.songs);
   const [shuffled, setShuffled] = useState(false);
   const [previewId, setPreviewId] = useState<number | null>(null);
@@ -26,14 +30,18 @@ export default function LibraryDialog({ playlist, saved, onSave, onClose, busy, 
     <Modal.Header closeButton><Modal.Title>{playlist.title}</Modal.Title></Modal.Header>
     <Modal.Body>
       {error && <p role="alert" className="text-danger">{error}</p>}
-      <p>{playlist.category} · {playlist.songCount} songs · {playlist.duration}</p>
+      <p>{playlist.category} · {linkedOnly ? 'Spotify playlist' : `${playlist.songCount} songs · ${playlist.duration}`}</p>
       <p>Curated by {playlist.creator}{playlist.username && ` @${playlist.username}`}</p>
-      <div className="d-flex gap-2 flex-wrap">
+      {playlist.description && <p>{playlist.description}</p>}
+      {spotifyPlaylist && <SpotifyPlaylistPlayer url={spotifyPlaylist} title={playlist.title} />}
+      {(!linkedOnly || canSave) && <div className="d-flex gap-2 flex-wrap">
+        {!linkedOnly && <>
         <Button disabled={tracks.length < 2} onClick={() => { setTracks(shuffleTracks(tracks)); setShuffled(true); }}>Shuffle song order</Button>
         <Button variant="outline-secondary" disabled={!shuffled} onClick={() => { setTracks(playlist.songs); setShuffled(false); }}>Original order</Button>
-        <Button disabled={busy} onClick={onSave}>{saved ? 'Unsave playlist' : 'Save playlist'}</Button>
-      </div>
-      <p className="demo-note" role="status">{shuffled ? 'Shuffled for this view. ' : ''}Shuffle changes the list here, not the saved song order or Spotify playback.</p>
+        </>}
+        {canSave && <Button disabled={busy} onClick={onSave}>{saved ? 'Unsave playlist' : 'Save playlist'}</Button>}
+      </div>}
+      {!linkedOnly && <><p className="demo-note" role="status">{shuffled ? 'Shuffled for this view. ' : ''}Shuffle changes the list here, not the saved song order or Spotify playback.</p>
       {!tracks.length && <p>This playlist has no songs yet.</p>}
       <ol className="track-list library-track-list">
         {tracks.map((song) => {
@@ -58,7 +66,7 @@ export default function LibraryDialog({ playlist, saved, onSave, onClose, busy, 
               className="library-track-player" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" />}
           </li>;
         })}
-      </ol>
+      </ol></>}
     </Modal.Body>
   </Modal>;
 }

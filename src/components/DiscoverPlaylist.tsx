@@ -404,7 +404,7 @@ export default function DiscoverPlaylist({
                                 >
                                   {playlist.creator}
                                 </Link>{' '}
-                                <span>·</span> {playlist.songCount} songs <span>·</span> {playlist.duration}
+                                <span>·</span> {playlist.spotifyUrl && !playlist.songCount ? 'Spotify playlist' : `${playlist.songCount} songs · ${playlist.duration}`}
                               </p>
 
                               {/* Card Actions: View, Save, Like, Share */}

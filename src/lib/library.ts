@@ -22,7 +22,7 @@ export async function presentPlaylists(records: RecordWithSongs[]): Promise<Libr
       creator: profile?.displayName || 'Campus curator', username: profile?.username || '',
       songCount: p.songs.length, likes: p.likes,
       duration: knownDuration ? duration(p.songs.reduce((total, song) => total + (song.duration || 0), 0)) : 'Duration unavailable',
-      art: art[p.category] || 'loops', caption: 'YOUR CAMPUS SOUNDTRACK', description: '',
+      art: art[p.category] || 'loops', caption: 'YOUR CAMPUS SOUNDTRACK', description: p.description || '', spotifyUrl: p.spotifyUrl,
       songs: p.songs.map((s) => ({ id: s.songId, title: s.name, artist: s.artist, duration: duration(s.duration), link: s.link })),
     };
   });
