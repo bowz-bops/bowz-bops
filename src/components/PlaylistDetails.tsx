@@ -32,7 +32,8 @@ import type { Playlist as PrismaPlaylist, Song as PrismaSong } from '@prisma/cli
 import type { Playlist as AlbumArtPlaylist } from '@/lib/mockups/playlists';
 import AlbumArt from './music/AlbumArt';
 import { usePlaylistInteractions } from '@/hooks/usePlaylistInteractions';
-import { spotifyTrackUrl } from '@/lib/spotify-links';
+import SpotifyPlaylistPlayer from '@/components/music/SpotifyPlaylistPlayer';
+import { spotifyPlaylistUrl, spotifyTrackUrl } from '@/lib/spotify-links';
 
 export type NormalizedTrack = {
   id: string | number;
@@ -93,6 +94,7 @@ export type PlaylistInput =
       art?: string;
       caption?: string;
       description?: string;
+      spotifyUrl?: string | null;
       songs?: SongInput[];
     };
 
@@ -277,7 +279,7 @@ export default function PlaylistDetails({
   // UI state variables matching MyPlaylists and Leaderboard
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'track' | 'title' | 'artist' | 'duration'>('track');
-  const { savedIds: savedPlaylistIds, likedIds: likedPlaylistIds, counts, error: interactionError, busy, toggle } = usePlaylistInteractions();
+  const { savedIds: savedPlaylistIds, likedIds: likedPlaylistIds, counts, error: interactionError, ready, busy, toggle } = usePlaylistInteractions();
   const [playingTrack, setPlayingTrack] = useState<NormalizedTrack | null>(null);
 
   // Modals & sharing matching MyPlaylists
@@ -414,6 +416,7 @@ export default function PlaylistDetails({
   const playlistDescription =
     (activePlaylist && 'description' in activePlaylist && activePlaylist.description) ||
     `${playlistCategory} playlist curated by ${playlistCreator}.`;
+  const playlistSpotifyUrl = activePlaylist && 'spotifyUrl' in activePlaylist ? spotifyPlaylistUrl(activePlaylist.spotifyUrl) : null;
   const playlistArt =
     (activePlaylist && 'art' in activePlaylist && activePlaylist.art) ||
     resolveArtStyle(playlistCategory, activeId);
@@ -482,6 +485,7 @@ export default function PlaylistDetails({
 
   const totalDurationText = formatTotalTime(allTracks);
   const displaySongCount = allTracks.length;
+  const linkedOnly = !!playlistSpotifyUrl && !displaySongCount;
 
   // Empty state when Neon DB has no public playlists yet (and no song prop was passed)
   if (!activePlaylist && allTracks.length === 0) {
@@ -500,7 +504,7 @@ export default function PlaylistDetails({
 
           <div className="page-intro">
             <div>
-              <p className="eyebrow">BOWZ BOPS ROTATION · COMPLETE TRACKLIST</p>
+              <p className="eyebrow">{linkedOnly ? 'BOWZ BOPS ROTATION' : 'BOWZ BOPS ROTATION · COMPLETE TRACKLIST'}</p>
               <h1>
                 Playlist <span>Details</span>
                 <span className="title-dot">.</span>
@@ -577,14 +581,14 @@ export default function PlaylistDetails({
         {/* Page Intro matching MyPlaylists / Leaderboard style */}
         <div className="page-intro">
           <div>
-            <p className="eyebrow">BOWZ BOPS ROTATION · COMPLETE TRACKLIST</p>
+            <p className="eyebrow">{linkedOnly ? 'BOWZ BOPS ROTATION' : 'BOWZ BOPS ROTATION · COMPLETE TRACKLIST'}</p>
             <h1>
-              {playlistTitle} <span>Songs</span>
+              {playlistTitle}{!linkedOnly && <> <span>Songs</span></>}
               <span className="title-dot">.</span>
             </h1>
           </div>
           <span className="preview-badge">
-            <span /> {displaySongCount} tracks · {totalDurationText}
+            <span /> {linkedOnly ? 'Spotify playlist' : `${displaySongCount} tracks · ${totalDurationText}`}
           </span>
         </div>
 
@@ -617,12 +621,14 @@ export default function PlaylistDetails({
               </p>
 
               <div className="profile-stats">
+                {!linkedOnly && <>
                 <span>
                   <strong>{displaySongCount}</strong> songs
                 </span>
                 <span>
                   <strong>{totalDurationText}</strong> length
                 </span>
+                </>}
                 <span>
                   <strong>{likes}</strong> likes
                 </span>
@@ -633,9 +639,10 @@ export default function PlaylistDetails({
                 <button
                   className={`primary-music-button ${isLiked ? 'btn-success' : ''}`}
                   disabled={busy} onClick={toggleLikePlaylist}
-                  aria-label={isLiked ? 'Unlike playlist' : 'Like playlist'}
+                  aria-busy={!ready}
+                  aria-label={ready ? (isLiked ? 'Unlike playlist' : 'Like playlist') : 'Checking like status'}
                 >
-                  {isLiked ? <HeartFill /> : <Heart />} {isLiked ? 'Liked' : 'Like'} ({likes})
+                  {isLiked ? <HeartFill /> : <Heart />} {ready ? `${isLiked ? 'Liked' : 'Like'} (${likes})` : 'Checking like status…'}
                 </button>
 
                 <button
@@ -682,8 +689,14 @@ export default function PlaylistDetails({
           </section>
         )}
 
+        {linkedOnly && (
+          <section className="playlist-section" aria-label="Spotify playlist">
+            <SpotifyPlaylistPlayer url={playlistSpotifyUrl} title={playlistTitle} />
+          </section>
+        )}
+
         {/* Tracklist Section */}
-        <section className="playlist-section" aria-labelledby="tracklist-heading">
+        {!linkedOnly && <section className="playlist-section" aria-labelledby="tracklist-heading">
           <div className="section-heading">
             <div>
               <p className="eyebrow">CURATED TRACKS</p>
@@ -805,7 +818,7 @@ export default function PlaylistDetails({
               {query && <button onClick={() => setQuery('')}>Clear search</button>}
             </div>
           )}
-        </section>
+        </section>}
 
         {/* Discussion Section (Authenticated playlist comments) */}
         <section className="playlist-section saved-section mt-5" aria-labelledby="discussion-heading">

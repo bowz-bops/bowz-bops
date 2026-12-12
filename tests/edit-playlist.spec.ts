@@ -13,6 +13,10 @@ test('owner edits tracks, preserves optional metadata and duration on reset/save
   await expect(form.songField('Duration in seconds (optional)', 1)).toHaveValue('120');
   await form.songField('Duration in seconds (optional)', 1).fill('150');
   await form.name.fill('Discarded changes');
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await form.reset();
+  await expect(form.name).toHaveValue('Discarded changes');
+  page.once('dialog', (dialog) => dialog.accept());
   await form.reset();
   await expect(form.name).toHaveValue('My test mix');
   await expect(form.songField('Duration in seconds (optional)', 1)).toHaveValue('120');
@@ -47,16 +51,18 @@ test('missing IDs, unauthenticated reads and cross-account edits cannot modify a
 });
 
 test('Edit preserves all changes when saving fails', async ({ page, library }) => {
+  await library.db.song.updateMany({ where: { playlistId: library.ownId }, data: { link: spotify } });
   await login(page, library.email);
   await openAppPage(page, `${baseUrl}/edit-playlist?playlist=${library.ownId}`);
   const form = new PlaylistFormPage(page, '/edit-playlist');
 
   await form.name.fill('Changes should be preserved');
+  await form.editTrack(1);
   await form.songField('Song Name', 1).fill('Edited song title');
   await form.songField('Duration in seconds (optional)', 1).fill('180');
 
   await page.route(`**/api/playlists/${library.ownId}`, async (route) => {
-    if (route.request().method() === 'PUT') { await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Test save failure.' }), }); 
+    if (route.request().method() === 'PUT') { await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Test save failure.' }), });
   } else { await route.continue(); }  });
 
   await form.finish();
@@ -69,7 +75,7 @@ test('Edit preserves all changes when saving fails', async ({ page, library }) =
   const saved = await library.db.playlist.findUniqueOrThrow({ where: { id: library.ownId }, include: { songs: { orderBy: { order: 'asc' } } }, });
   expect(saved.name).toBe('My test mix');
   expect(saved.songs[0].name).toBe('Same title');
-  expect(saved.songs[0].duration).toBe(60);
+  expect(saved.songs[0].duration).toBe(120);
 });
 
 for (const width of [1280, 375]) {

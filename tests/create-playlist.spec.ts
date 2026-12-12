@@ -100,7 +100,7 @@ test('Create supports keyboard reordering and preserves song data after validati
 
   await expect(form.songError).toBeHidden();
   await form.addSong();
-  await form.fillSong({ name: 'Second keyboard song', artist: 'Test artist', link: spotify, }); 
+  await form.fillSong({ name: 'Second keyboard song', artist: 'Test artist', link: spotify, });
   await form.addSong();
 
   const moveUp = page.getByRole('button', { name: 'Move up track 2' });

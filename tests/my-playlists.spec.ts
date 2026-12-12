@@ -35,6 +35,17 @@ test('created and edited playlists reach discovery and another student can save 
     await openAppPage(other, `${baseUrl}/my-playlists`);
     const saved = other.getByRole('region', { name: 'Saved Playlists' });
     await expect(saved.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    await saved.getByRole('button', { name: `Preview ${title}`, exact: true }).click();
+    const savedDialog = new LibraryPage(other).dialog;
+    await expect(savedDialog.locator('.library-track-list li')).toHaveText(/Campus song/);
+    const { id: playlistId } = await library.db.playlist.findFirstOrThrow({ where: { name: title, owner: library.email } });
+    await savedDialog.getByRole('link', { name: 'View playlist details' }).click();
+    await expect(other).toHaveURL(`${baseUrl}/playlist-details?playlist=${playlistId}`);
+    await expect(other.getByRole('button', { name: 'Like playlist' })).toBeVisible();
+    await openAppPage(other, `${baseUrl}/my-playlists`);
+    await saved.locator('article').filter({ hasText: title }).getByRole('link', { name: 'View', exact: true }).click();
+    await expect(other).toHaveURL(`${baseUrl}/playlist-details?playlist=${playlistId}`);
+    await openAppPage(other, `${baseUrl}/my-playlists`);
     await other.reload();
     await saved.getByRole('button', { name: `Remove ${title} from saved playlists`, exact: true }).click();
     await expect(saved.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
@@ -154,7 +165,8 @@ test('uploads a large cover, reports invalid files, and keeps the cover after re
 
   const input = page.getByLabel('Choose playlist cover image');
   await input.setInputFiles({ name: 'invalid.txt', mimeType: 'text/plain', buffer: Buffer.from('invalid') });
-  await expect(page.locator('main form').getByRole('alert')).toHaveText('Please choose a JPEG, PNG, or WebP image.');
+  await expect(input).toHaveAccessibleDescription('Please choose a JPEG, PNG, or WebP image.');
+  await expect(page.locator('#playlist-cover-upload-error')).toHaveText('Please choose a JPEG, PNG, or WebP image.');
   await input.setInputFiles({ name: 'large.png', mimeType: 'image/png', buffer: png });
   await expect(page.getByRole('img', { name: `${title} cover`, exact: true })).toBeVisible();
   await expect(page.locator('main form').getByRole('alert')).toHaveCount(0);

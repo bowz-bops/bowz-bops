@@ -1,7 +1,12 @@
 import { Button } from 'react-bootstrap';
+import { redirect } from 'next/navigation';
+import { auth } from '@/lib/auth';
 
 /** The background artwork was generated with AI. */
-export default function Home() {
+export default async function Home() {
+  const session = await auth();
+  if (!session?.user) redirect('/discover');
+
   return (
     <main id="landing-page">
       <section className="landing-hero" aria-labelledby="landing-title">

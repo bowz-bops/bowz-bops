@@ -3,9 +3,10 @@ import { openAppPage } from './pages/app-pages';
 import { test, expect } from '@playwright/test';
 const baseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
 
-test('landing page identifies the app and opens sign-in and registration', async ({ page }) => {
+test('signed-out visitors land on Discover Music and can open sign-in and registration', async ({ page }) => {
   const landing = new LandingPage(page);
   await landing.open();
+  await expect(page).toHaveURL(`${baseUrl}/discover`);
   await expect(landing.heading).toBeVisible();
   await landing.choose('Sign In');
   await expect(page).toHaveURL(`${baseUrl}/auth/signin`);
@@ -27,6 +28,10 @@ test('shared navigation opens public pages and the protected library requests si
   await page.locator('.music-navbar').getByRole('link', { name: 'My Playlists', exact: true }).click();
   await expect(page).toHaveURL(/\/auth\/signin(?:\?|$)/);
   await expect(page.getByRole('heading', { name: 'Sign In', exact: true })).toBeVisible();
+  const logo = page.locator('.music-navbar').getByRole('link', { name: /Bowz Bops/ });
+  await expect(logo).toHaveAttribute('href', '/discover');
+  await logo.click();
+  await expect(page).toHaveURL(`${baseUrl}/discover`);
 });
 
 test('Create Playlist requires sign-in through direct access and navbar navigation', async ({ page }) => {

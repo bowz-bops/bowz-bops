@@ -13,7 +13,7 @@ const NavBar: React.FC = () => {
     <>
       <Navbar expand="lg" className="music-navbar" data-bs-theme="dark">
         <Container>
-          <Navbar.Brand href="/"><span className="brand-mark"><Headphones /></span>Bowz Bops<span style={{ color: '#efd477' }}>✳</span></Navbar.Brand>
+          <Navbar.Brand href="/discover"><span className="brand-mark"><Headphones /></span>Bowz Bops<span style={{ color: '#efd477' }}>✳</span></Navbar.Brand>
           <Navbar.Toggle aria-controls="basic-navbar-nav" />
           <Navbar.Collapse id="basic-navbar-nav">
             <Nav className="me-auto">

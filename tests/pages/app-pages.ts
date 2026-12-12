@@ -54,6 +54,8 @@ export class PlaylistFormPage extends AppPage {
   get name() { return this.page.getByLabel('Name', { exact: true }); }
   get category() { return this.page.getByLabel('Category', { exact: true }); }
   get visibility() { return this.page.getByLabel('Visibility', { exact: true }); }
+  get spotifyPlaylistLink() { return this.page.getByLabel('Spotify playlist link (optional)', { exact: true }); }
+  get description() { return this.page.getByLabel('Description (optional)', { exact: true }); }
   get tracks() { return this.page.getByRole('list', { name: 'Playlist tracks', exact: true }).getByRole('listitem'); }
   get error() { return this.page.locator('main form').getByRole('alert'); }
   get songError() { return this.page.getByTestId('song-error'); }
@@ -109,8 +111,11 @@ export async function openAppPage(page: Page, url: string) {
 
 export class LandingPage extends AppPage {
   constructor(page: Page) { super(page, '/'); }
-  get heading() { return this.page.getByRole('heading', { name: 'Bowz Bops', exact: true }); }
-  async choose(name: 'Sign In' | 'Create Account') { await this.page.locator('main').getByRole('button', { name, exact: true }).click(); }
+  get heading() { return new DiscoverPage(this.page).heading; }
+  async choose(name: 'Sign In' | 'Create Account') {
+    await this.page.locator('#login-dropdown').click();
+    await this.page.locator('.music-navbar').getByRole('link', { name: new RegExp(`^${name}$`, 'i') }).click();
+  }
 }
 export class DiscoverPage extends AppPage {
   constructor(page: Page) { super(page, '/discover'); }

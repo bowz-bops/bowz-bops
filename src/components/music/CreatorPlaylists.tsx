@@ -24,7 +24,7 @@ export default function CreatorPlaylists({ collection }: { collection: Playlist[
                 <span className="card-likes"><Heart aria-label="likes" /> {playlist.likes}</span>
               </div>
               <h3><button onClick={() => setSelected(playlist)}>{playlist.title}</button></h3>
-              <p>{playlist.songCount} songs · {playlist.duration}</p>
+              <p>{playlist.spotifyUrl && !playlist.songCount ? 'Spotify playlist' : `${playlist.songCount} songs · ${playlist.duration}`}</p>
             </div>
           </article>
         ))}

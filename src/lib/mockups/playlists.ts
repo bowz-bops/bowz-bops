@@ -11,6 +11,7 @@ export type Playlist = {
   art: string;
   caption: string;
   description: string;
+  spotifyUrl?: string | null;
   songs: { title: string; artist: string; duration: string }[];
   coverImage?: string | null;
 };
