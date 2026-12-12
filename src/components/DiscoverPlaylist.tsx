@@ -484,7 +484,7 @@ export default function DiscoverPlaylist({
             <span className="eyebrow">YOUR SOUND HAS A HOME AT MĀNOA</span>
             <h2>Created a playlist that belongs in one of these categories?</h2>
           </div>
-          <Link className="primary-music-button" href="/my-playlists">
+          <Link className="primary-music-button" href="/create-playlist">
             Create Playlist <ArrowRight />
           </Link>
           <ArrowDownRight className="cta-arrow" aria-hidden="true" />
