@@ -43,6 +43,15 @@ export default function PlaylistDialog({ playlist, onClose }: { playlist: Playli
                 </span>
             </div>
           </div>
+          <div className="d-grid d-sm-flex my-3">
+            <Link
+              className="btn btn-primary py-2 d-flex align-items-center justify-content-center gap-2"
+              href={`/playlist-details?playlist=${encodeURIComponent(playlist.id)}`}
+              onClick={onClose}
+            >
+              {hasMoreSongs ? `View full list of songs (${playlist.songCount} tracks)` : 'View playlist details'} <ArrowRight aria-hidden="true" className="flex-shrink-0" />
+            </Link>
+          </div>
           {linkedOnly && <SpotifyPlaylistPlayer url={spotify} title={playlist.title} />}
           {!linkedOnly && <>
           <h3 className="song-preview-label">{spotify ? 'Bowz Bops track list' : 'A few tracks from this mix'}</h3>
@@ -54,15 +63,6 @@ export default function PlaylistDialog({ playlist, onClose }: { playlist: Playli
             </li>)}
           </ol>
           </>}
-          <div className="d-flex justify-content-between align-items-center mt-3 pt-2">
-            <Link
-              className="text-music-link"
-              href={`/playlist-details?playlist=${encodeURIComponent(playlist.id)}`}
-              onClick={onClose}
-            >
-              {hasMoreSongs ? `View full list of songs (${playlist.songCount} tracks)` : 'View playlist details'} <ArrowRight />
-            </Link>
-          </div>
         </Modal.Body>
       </>}
     </Modal>
