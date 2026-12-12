@@ -85,8 +85,8 @@ for (const width of [1280, 375]) {
     await openAppPage(page, `${baseUrl}/edit-playlist?playlist=${library.ownId}`);
 
     await expect(page.getByRole('heading', { name: 'Edit playlist' })).toBeVisible();
-    await expect(page.getByLabel('Name')).toBeVisible();
-    await expect(page.getByLabel('Song Name')).toBeVisible();
+    await expect(page.getByLabel('Name', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Song Name', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();
 
     const hasHorizontalOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth );

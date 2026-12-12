@@ -10,7 +10,7 @@ test('Create validates Spotify links, saves ordered tracks and exposes the selec
   await expect(form.name).toHaveAttribute('required', '');
   await expect(page.getByLabel('Category')).toHaveAttribute('required', '');
   await expect(page.getByLabel('Visibility')).toHaveAttribute('required', '');
-  await expect(page.getByLabel('Song Name')).toHaveAttribute('required', '');
+  await expect(page.getByLabel('Song Name', { exact: true })).toHaveAttribute('required', '');
   await expect(page.getByLabel('Artist')).toHaveAttribute('required', '');
   await expect(page.getByLabel('Spotify track link')).toHaveAttribute('required', '');
   await form.name.fill('Created campus mix');
@@ -121,8 +121,8 @@ for (const width of [1280, 375]) {
     await openAppPage(page, `${baseUrl}/create-playlist`);
 
     await expect(page.getByRole('heading', { name: 'Create a new playlist' })).toBeVisible();
-    await expect(page.getByLabel('Name')).toBeVisible();
-    await expect(page.getByLabel('Song Name')).toBeVisible();
+    await expect(page.getByLabel('Name', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Song Name', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add song to list' })).toBeVisible();
 
     const hasHorizontalOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth );
