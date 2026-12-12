@@ -34,7 +34,7 @@ test('shared navigation opens public pages and the protected library requests si
   await expect(page).toHaveURL(`${baseUrl}/discover`);
 });
 
-test('Create Playlist requires sign-in through direct access and navbar navigation', async ({ page }) => {
+test('Create Playlist requires sign-in through direct access and Discover navigation', async ({ page }) => {
   await openAppPage(page, `${baseUrl}/create-playlist`);
   await expect(page).toHaveURL(`${baseUrl}/auth/signin?callbackUrl=%2Fcreate-playlist`);
   await expect(page.getByRole('heading', { name: 'Sign In', exact: true })).toBeVisible();
@@ -43,4 +43,7 @@ test('Create Playlist requires sign-in through direct access and navbar navigati
   await page.locator('.music-navbar').getByRole('link', { name: 'Create Playlist', exact: true }).click();
   await expect(page).toHaveURL(`${baseUrl}/auth/signin?callbackUrl=%2Fcreate-playlist`);
   await expect(page.getByRole('heading', { name: 'Sign In', exact: true })).toBeVisible();
+  await openAppPage(page, `${baseUrl}/discover`);
+  await page.locator('main aside').getByRole('link', { name: 'Create Playlist', exact: true }).click();
+  await expect(page).toHaveURL(`${baseUrl}/auth/signin?callbackUrl=%2Fcreate-playlist`);
 });
