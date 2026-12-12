@@ -1,4 +1,4 @@
-import { spotifyPlaylistTracks } from "../src/lib/spotify-playlist-tracks";
+import { spotifyPlaylistTracks, spotifyWebPlaylistTracks } from '../src/lib/spotify-playlist-tracks';
 import { PlaylistFormPage, openAppPage } from './pages/app-pages';
 import { baseUrl, expect, login, test } from './library-fixtures';
 
@@ -129,4 +129,27 @@ test('import Spotify tracks into the same saved order as manually added songs', 
   const tracklist = page.getByRole('region', { name: /All Songs/ });
   await expect(tracklist.locator('tbody .table-playlist strong')).toHaveText(['Imported first', 'Bonus song', 'Imported second']);
 
+});
+
+test('Spotify Web API imports past the first 100 entries up to the Bowz Bops limit', async () => {
+  const offsets: number[] = [];
+  const stub: typeof fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'accounts.spotify.com') return Response.json({ access_token: 'fixture-token' });
+    const offset = Number(url.searchParams.get('offset'));
+    offsets.push(offset);
+    const items = Array.from({ length: 100 }, (_, index) => {
+      const number = offset + index + 1;
+      return { item: {
+        uri: `spotify:track:${String(number).padStart(22, '0')}`,
+        name: `Track ${number}`, artists: [{ name: 'Fixture artist' }], duration_ms: 120000,
+      } };
+    });
+    return Response.json({ items, next: 'next page' });
+  };
+  const tracks = await spotifyWebPlaylistTracks(playlistId, 'fixture-id', 'fixture-secret', stub);
+  expect(offsets).toEqual([0, 100]);
+  expect(tracks).toHaveLength(200);
+  expect(tracks.slice(99, 102).map(({ name }) => name)).toEqual(['Track 100', 'Track 101', 'Track 102']);
+  expect(tracks.at(-1)?.name).toBe('Track 200');
 });

@@ -211,7 +211,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
     setImportMessage('');
     try {
       const response = await fetch(`/api/spotify/playlist?url=${encodeURIComponent(link)}`, { signal: controller.signal });
-      const data: { tracks?: SongDraft[]; error?: string } = await response.json();
+      const data: { tracks?: SongDraft[]; embedOnly?: boolean; error?: string } = await response.json();
       if (!response.ok || !data.tracks) throw new Error(data.error);
       if (controller.signal.aborted) return;
 
@@ -226,9 +226,11 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
         added.push({ ...track, key: crypto.randomUUID() });
       }
       setDraft((current) => ({ ...current, songs: [...added, ...current.songs] }));
-      setImportMessage(added.length
+      const result = added.length
         ? `Added ${added.length} Spotify tracks to the track list.`
-        : room > 0 ? 'These Spotify tracks are already in your list.' : 'The track list already has 200 songs.');
+        : room > 0 ? 'These Spotify tracks are already in your list.' : 'The track list already has 200 songs.';
+      setImportMessage(data.embedOnly && data.tracks.length >= 100 && room > 0
+        ? `${result} Only the first 100 tracks were available from the Spotify player.` : result);
     } catch (error) {
       if (!controller.signal.aborted) setImportMessage(error instanceof Error && error.message
         ? error.message : 'Spotify tracks could not be imported. You can still save the playlist link.');
@@ -463,7 +465,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
               <Button type="button" variant="outline-secondary" className="d-block mt-2"
                 disabled={importing} onClick={importPlaylist}>{importing ? 'Importing…' : 'Import Spotify tracks'}</Button>
               {importMessage && <p className="mt-2 mb-0" role="status">{importMessage}</p>}
-              <Form.Text id="spotify-playlist-help">Paste a shareable link to show the Spotify player. Import up to 100 tracks to combine them with songs you add here.</Form.Text>
+              <Form.Text id="spotify-playlist-help">Paste a shareable link to show the Spotify player. Import tracks to combine them with songs you add here. Bowz Bops saves up to 200 songs per playlist.</Form.Text>
             </Form.Group>
           </Col>
           <Col xs={12}>
