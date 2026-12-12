@@ -690,7 +690,7 @@ export default function PlaylistDetails({
 
         {playlistSpotifyUrl && (
           <section className="playlist-section" aria-label="Spotify playlist">
-            <SpotifyPlaylistPlayer url={playlistSpotifyUrl} title={playlistTitle} />
+            <SpotifyPlaylistPlayer url={playlistSpotifyUrl} title={playlistTitle} hasTracks={allTracks.length > 0} />
           </section>
         )}
 

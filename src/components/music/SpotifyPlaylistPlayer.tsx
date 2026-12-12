@@ -1,4 +1,4 @@
-export default function SpotifyPlaylistPlayer({ url, title }: { url: string; title: string }) {
+export default function SpotifyPlaylistPlayer({ url, title, hasTracks }: { url: string; title: string; hasTracks: boolean }) {
   return (
     <div className="my-3">
       <iframe
@@ -9,6 +9,7 @@ export default function SpotifyPlaylistPlayer({ url, title }: { url: string; tit
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         loading="lazy"
       />
+      {hasTracks && <p className="small mb-1">This player plays the original Spotify playlist. See the Bowz Bops track list below.</p>}
       <a href={url} target="_blank" rel="noopener noreferrer" className="text-music-link">Open in Spotify</a>
     </div>
   );

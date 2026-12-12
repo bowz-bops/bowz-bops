@@ -1,3 +1,4 @@
+import { spotifyPlaylistTracks } from "../src/lib/spotify-playlist-tracks";
 import { PlaylistFormPage, openAppPage } from './pages/app-pages';
 import { baseUrl, expect, login, test } from './library-fixtures';
 
@@ -65,4 +66,56 @@ test('share a Spotify playlist without entering tracks and edit its description'
   await checkPlayerFit();
   await expect(page.getByRole('link', { name: 'Open in Spotify' })).toHaveAttribute('href', spotify);
   await expect(page.getByRole('heading', { name: 'All Songs' })).toHaveCount(0);
+});
+
+test('import Spotify tracks into the same saved order as manually added songs', async ({ page, library }) => {
+  const sourceTracks = [
+    { uri: 'spotify:track:4uLU6hMCjMI75M1A2tKUQC', title: 'Imported first', subtitle: 'First artist', duration: 180000 },
+    { uri: 'spotify:track:7ouMYWpwJ422jRcDASZB7P', title: 'Imported second', subtitle: 'Second artist', duration: 200000 },
+  ];
+  const html = `<script id="__NEXT_DATA__">${JSON.stringify({
+    props: { pageProps: { state: { data: { entity: { uri: `spotify:playlist:${playlistId}`, trackList: sourceTracks } } } } },
+  })}</script>`;
+  const tracks = spotifyPlaylistTracks(html, playlistId);
+  expect(tracks.map(({ name, artist, duration }) => ({ name, artist, duration }))).toEqual([
+    { name: 'Imported first', artist: 'First artist', duration: '180' },
+    { name: 'Imported second', artist: 'Second artist', duration: '200' },
+  ]);
+
+  await page.route('**/api/spotify/playlist?**', (route) => route.fulfill({ json: { tracks } }));
+  await page.route('https://open.spotify.com/embed/**', (route) => route.fulfill({ body: 'Spotify player fixture' }));
+  await login(page, library.email);
+  const form = new PlaylistFormPage(page, '/create-playlist');
+  await form.open();
+  const title = 'A combined campus mix';
+  await form.name.fill(title);
+  await form.description.fill('An imported mix with a bonus song.');
+  await form.fillSong({ name: 'Bonus song', artist: 'Manual artist', link: 'https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b' });
+  await form.addSong();
+  await form.spotifyPlaylistLink.fill(spotify);
+  const importButton = page.getByRole('button', { name: 'Import Spotify tracks' });
+  await importButton.click();
+  await expect(form.tracks.getByRole('heading')).toHaveText(['1. Imported first', '2. Imported second', '3. Bonus song']);
+  await importButton.click();
+  await expect(page.getByText('These Spotify tracks are already in your list.')).toBeVisible();
+  await form.moveTrackUp(3);
+  await form.finish();
+  await expect(page).toHaveURL(/\/my-playlists\?playlist=\d+$/);
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('An imported mix with a bonus song.')).toBeVisible();
+  await expect(dialog.getByTitle(`Spotify playlist for ${title}`)).toHaveAttribute('src', embed);
+  await expect(dialog.getByRole('listitem').locator('strong')).toHaveText(['Imported first', 'Bonus song', 'Imported second']);
+  await dialog.getByRole('button', { name: 'Preview Bonus song on Spotify' }).click();
+  await expect(dialog.getByTitle('Spotify preview for Bonus song')).toBeVisible();
+
+  const saved = await library.db.playlist.findFirstOrThrow({
+    where: { name: title, owner: library.email },
+    include: { songs: { orderBy: { order: 'asc' } } },
+  });
+  expect(saved.songs.map(({ name }) => name)).toEqual(['Imported first', 'Bonus song', 'Imported second']);
+  await openAppPage(page, `${baseUrl}/edit-playlist?playlist=${saved.id}`);
+  await expect(new PlaylistFormPage(page, '/edit-playlist').tracks.getByRole('heading')).toHaveText([
+    '1. Imported first', '2. Bonus song', '3. Imported second',
+  ]);
 });

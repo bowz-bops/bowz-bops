@@ -41,11 +41,11 @@ export default function PlaylistDialog({ playlist, onClose }: { playlist: Playli
                 </span>
             </div>
           </div>
-          {spotify && <SpotifyPlaylistPlayer url={spotify} title={playlist.title} />}
+          {spotify && <SpotifyPlaylistPlayer url={spotify} title={playlist.title} hasTracks={playlist.songs.length > 0} />}
           {!linkedOnly && <>
-          <h3 className="song-preview-label">A few tracks from this mix</h3>
-          <ol className="track-list">{playlist.songs.map((song) => 
-            <li key={song.title}>
+          <h3 className="song-preview-label">{spotify ? 'Bowz Bops track list' : 'A few tracks from this mix'}</h3>
+          <ol className="track-list">{playlist.songs.map((song, index) =>
+            <li key={index}>
               <div><strong>{song.title}</strong>
               <span>{song.artist}</span></div>
               <span>{song.duration}</span>
