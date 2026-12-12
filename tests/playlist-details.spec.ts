@@ -17,8 +17,26 @@ test('Details respects missing/private IDs and persists public playlist interact
   await expect(page.getByRole('heading', { name: 'Campus shared mix', exact: true })).toBeVisible();
   await publicDetails.likeButton.click();
   await expect(page.getByRole('button', { name: 'Unlike playlist', exact: true })).toBeVisible();
-  await page.reload();
+  let releaseLikes!: () => void;
+  const pendingLikes = new Promise<void>((resolve) => { releaseLikes = resolve; });
+  const likesEndpoint = '**/api/library/likes';
+  await page.route(likesEndpoint, async (route) => {
+    await pendingLikes;
+    await route.continue();
+  });
+  try {
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Checking like status', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Like playlist', exact: true })).toHaveCount(0);
+  } finally {
+    releaseLikes();
+  }
   await expect(page.getByRole('button', { name: 'Unlike playlist', exact: true })).toBeVisible();
+  await page.unroute(likesEndpoint);
+  await page.getByRole('button', { name: 'Unlike playlist', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Like playlist', exact: true })).toBeEnabled();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Like playlist', exact: true })).toBeEnabled();
 });
 
 test('Details loads ordered songs, optional fields, safe Spotify links, search and sort from the database', async ({ page, library }) => {

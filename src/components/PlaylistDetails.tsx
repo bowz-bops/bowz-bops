@@ -279,7 +279,7 @@ export default function PlaylistDetails({
   // UI state variables matching MyPlaylists and Leaderboard
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'track' | 'title' | 'artist' | 'duration'>('track');
-  const { savedIds: savedPlaylistIds, likedIds: likedPlaylistIds, counts, error: interactionError, busy, toggle } = usePlaylistInteractions();
+  const { savedIds: savedPlaylistIds, likedIds: likedPlaylistIds, counts, error: interactionError, ready, busy, toggle } = usePlaylistInteractions();
   const [playingTrack, setPlayingTrack] = useState<NormalizedTrack | null>(null);
 
   // Modals & sharing matching MyPlaylists
@@ -639,9 +639,10 @@ export default function PlaylistDetails({
                 <button
                   className={`primary-music-button ${isLiked ? 'btn-success' : ''}`}
                   disabled={busy} onClick={toggleLikePlaylist}
-                  aria-label={isLiked ? 'Unlike playlist' : 'Like playlist'}
+                  aria-busy={!ready}
+                  aria-label={ready ? (isLiked ? 'Unlike playlist' : 'Like playlist') : 'Checking like status'}
                 >
-                  {isLiked ? <HeartFill /> : <Heart />} {isLiked ? 'Liked' : 'Like'} ({likes})
+                  {isLiked ? <HeartFill /> : <Heart />} {ready ? `${isLiked ? 'Liked' : 'Like'} (${likes})` : 'Checking like status…'}
                 </button>
 
                 <button
