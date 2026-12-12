@@ -129,7 +129,8 @@ test('opens PlaylistDialog with track list, links to PlaylistDetails, and opens 
   ]);
 
   await expect(discover.dialog.getByRole('link', { name: 'View playlist details' })).toBeVisible();
-  await discover.closeDialog();
+  await discover.dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(discover.dialog).toHaveCount(0);
   await data.db.song.createMany({ data: Array.from({ length: 4 }, (_, index) => ({
     playlistId: data.topPlaylistId, name: `More track ${index + 3}`, artist: 'Fixture artist',
     link: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC', order: index + 3,
