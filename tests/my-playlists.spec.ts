@@ -35,6 +35,17 @@ test('created and edited playlists reach discovery and another student can save 
     await openAppPage(other, `${baseUrl}/my-playlists`);
     const saved = other.getByRole('region', { name: 'Saved Playlists' });
     await expect(saved.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    await saved.getByRole('button', { name: `Preview ${title}`, exact: true }).click();
+    const savedDialog = new LibraryPage(other).dialog;
+    await expect(savedDialog.locator('.library-track-list li')).toHaveText(/Campus song/);
+    const { id: playlistId } = await library.db.playlist.findFirstOrThrow({ where: { name: title, owner: library.email } });
+    await savedDialog.getByRole('link', { name: 'View playlist details' }).click();
+    await expect(other).toHaveURL(`${baseUrl}/playlist-details?playlist=${playlistId}`);
+    await expect(other.getByRole('button', { name: 'Like playlist' })).toBeVisible();
+    await openAppPage(other, `${baseUrl}/my-playlists`);
+    await saved.locator('article').filter({ hasText: title }).getByRole('link', { name: 'View', exact: true }).click();
+    await expect(other).toHaveURL(`${baseUrl}/playlist-details?playlist=${playlistId}`);
+    await openAppPage(other, `${baseUrl}/my-playlists`);
     await other.reload();
     await saved.getByRole('button', { name: `Remove ${title} from saved playlists`, exact: true }).click();
     await expect(saved.getByRole('heading', { name: title, exact: true })).toHaveCount(0);

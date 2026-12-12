@@ -2,6 +2,7 @@
 
 import SpotifyPlaylistPlayer from './SpotifyPlaylistPlayer';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { Button, Modal } from 'react-bootstrap';
 import { spotifyPlaylistUrl, spotifyTrackUrl } from '@/lib/spotify-links';
@@ -34,12 +35,16 @@ export default function LibraryDialog({ playlist, canSave, saved, onSave, onClos
       <p>Curated by {playlist.creator}{playlist.username && ` @${playlist.username}`}</p>
       {playlist.description && <p>{playlist.description}</p>}
       {linkedOnly && <SpotifyPlaylistPlayer url={spotifyPlaylist} title={playlist.title} />}
-      {(!linkedOnly || canSave) && <div className="d-flex gap-2 flex-wrap">
+      {(!linkedOnly || canSave || saved) && <div className="d-flex gap-2 flex-wrap">
         {!linkedOnly && <>
         <Button disabled={tracks.length < 2} onClick={() => { setTracks(shuffleTracks(tracks)); setShuffled(true); }}>Shuffle song order</Button>
         <Button variant="outline-secondary" disabled={!shuffled} onClick={() => { setTracks(playlist.songs); setShuffled(false); }}>Original order</Button>
         </>}
         {canSave && <Button disabled={busy} onClick={onSave}>{saved ? 'Unsave playlist' : 'Save playlist'}</Button>}
+        {saved && <Link className="btn btn-outline-secondary"
+          href={`/playlist-details?playlist=${encodeURIComponent(playlist.id)}`} onClick={onClose}>
+          View playlist details
+        </Link>}
       </div>}
       {!linkedOnly && <><p className="demo-note" role="status">{shuffled ? 'Shuffled for this view. ' : ''}Shuffle changes the list here, not the saved song order or Spotify playback.</p>
       {!tracks.length && <p>This playlist has no songs yet.</p>}

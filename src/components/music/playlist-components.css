@@ -333,9 +333,10 @@
   border-top: 1px solid #e8ebdf;
 }
 
-.card-actions button {
+.card-actions > :is(button, a) {
   border: none;
   background: transparent;
+  text-decoration: none;
   font-size: 10px;
   color: #677660;
   display: flex;
@@ -345,17 +346,17 @@
   padding: 13px 0;
 }
 
-.card-actions button:first-child {
+.card-actions > :is(button, a):first-child {
   justify-content: start;
   color: #274d36;
   font-weight: 600;
 }
 
-.card-actions button:last-child {
+.card-actions > :is(button, a):last-child {
   justify-content: end;
 }
 
-.card-actions button:hover {
+.card-actions > :is(button, a):hover {
   color: #ad762b;
 }
 
@@ -550,7 +551,7 @@
     font-size: 12px;
   }
 
-  .card-actions button {
+  .card-actions > :is(button, a) {
     font-size: 12px;
     padding: 16px 0;
   }
