@@ -16,7 +16,7 @@ import './playlist-editor.css';
 type Track = SongDraft & { key: string };
 type Draft = Omit<PlaylistDraft, 'songs'> & { songs: Track[] };
 const blankSong = (): SongDraft => ({ name: '', artist: '', year: '', genre: '', link: '', duration: '' });
-const blankPlaylist = (): Draft => ({ name: '', category: 'Studying', visibility: 'public', songs: [] });
+const blankPlaylist = (): Draft => ({ name: '', category: 'Studying', visibility: 'public', description: '', spotifyUrl: '', songs: [] });
 
 export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
   const router = useRouter();
@@ -62,7 +62,7 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
         const loadedCover = p.coverImage ?? null;
         setCoverImage(loadedCover);
         originalCoverImage.current = loadedCover;
-        const loaded: Draft = { name: p.name, category: p.category, visibility: p.visibility, songs: p.songs.map((s: { songId: number; name: string; artist: string; year: number | null; genre: string | null; link: string; duration: number | null }) => ({
+        const loaded: Draft = { name: p.name, category: p.category, visibility: p.visibility, description: p.description ?? '', spotifyUrl: p.spotifyUrl ?? '', songs: p.songs.map((s: { songId: number; name: string; artist: string; year: number | null; genre: string | null; link: string; duration: number | null }) => ({
           key: String(s.songId), name: s.name, artist: s.artist, year: s.year?.toString() || '', genre: s.genre || '', link: s.link || '', duration: s.duration?.toString() || '',
         })) };
         original.current = loaded; setDraft(loaded);
@@ -400,6 +400,23 @@ export default function PlaylistEditor({ edit = false }: { edit?: boolean }) {
                 <option value="public">Public</option>
                 <option value="private">Private</option>
               </Form.Select>
+            </Form.Group>
+          </Col>
+          <Col xs={12}>
+            <Form.Group controlId="spotify-playlist-link">
+              <Form.Label>Spotify playlist link (optional)</Form.Label>
+              <Form.Control type="url" value={draft.spotifyUrl} maxLength={500}
+                placeholder="https://open.spotify.com/playlist/…"
+                aria-describedby="spotify-playlist-help"
+                onChange={(e) => setDraft({ ...draft, spotifyUrl: e.target.value })} />
+              <Form.Text id="spotify-playlist-help">Paste a shareable playlist link to embed its Spotify player. You can skip adding individual songs.</Form.Text>
+            </Form.Group>
+          </Col>
+          <Col xs={12}>
+            <Form.Group controlId="playlist-description">
+              <Form.Label>Description (optional)</Form.Label>
+              <Form.Control as="textarea" rows={3} value={draft.description} maxLength={500}
+                onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
             </Form.Group>
           </Col>
         </Row>

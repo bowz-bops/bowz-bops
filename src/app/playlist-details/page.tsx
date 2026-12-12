@@ -126,7 +126,8 @@ export default async function PlaylistDetailsPage({
         art: resolveArtStyle(dbPlaylist.category, dbPlaylist.id),
         coverImage: dbPlaylist.coverImage,
         caption: `${dbPlaylist.category.toUpperCase()} SELECTS`,
-        description: `${dbPlaylist.category} playlist curated by ${creator}.`,
+        spotifyUrl: dbPlaylist.spotifyUrl,
+        description: dbPlaylist.description || `${dbPlaylist.category} playlist curated by ${creator}.`,
         songs,
       };
     });
