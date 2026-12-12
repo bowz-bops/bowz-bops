@@ -688,14 +688,14 @@ export default function PlaylistDetails({
           </section>
         )}
 
-        {playlistSpotifyUrl && (
+        {linkedOnly && (
           <section className="playlist-section" aria-label="Spotify playlist">
-            <SpotifyPlaylistPlayer url={playlistSpotifyUrl} title={playlistTitle} hasTracks={allTracks.length > 0} />
+            <SpotifyPlaylistPlayer url={playlistSpotifyUrl} title={playlistTitle} />
           </section>
         )}
 
         {/* Tracklist Section */}
-        {(!playlistSpotifyUrl || allTracks.length > 0) && <section className="playlist-section" aria-labelledby="tracklist-heading">
+        {!linkedOnly && <section className="playlist-section" aria-labelledby="tracklist-heading">
           <div className="section-heading">
             <div>
               <p className="eyebrow">CURATED TRACKS</p>

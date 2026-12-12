@@ -33,7 +33,7 @@ export default function LibraryDialog({ playlist, canSave, saved, onSave, onClos
       <p>{playlist.category} · {linkedOnly ? 'Spotify playlist' : `${playlist.songCount} songs · ${playlist.duration}`}</p>
       <p>Curated by {playlist.creator}{playlist.username && ` @${playlist.username}`}</p>
       {playlist.description && <p>{playlist.description}</p>}
-      {spotifyPlaylist && <SpotifyPlaylistPlayer url={spotifyPlaylist} title={playlist.title} hasTracks={playlist.songs.length > 0} />}
+      {linkedOnly && <SpotifyPlaylistPlayer url={spotifyPlaylist} title={playlist.title} />}
       {(!linkedOnly || canSave) && <div className="d-flex gap-2 flex-wrap">
         {!linkedOnly && <>
         <Button disabled={tracks.length < 2} onClick={() => { setTracks(shuffleTracks(tracks)); setShuffled(true); }}>Shuffle song order</Button>

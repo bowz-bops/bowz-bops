@@ -104,7 +104,7 @@ test('import Spotify tracks into the same saved order as manually added songs', 
 
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('An imported mix with a bonus song.')).toBeVisible();
-  await expect(dialog.getByTitle(`Spotify playlist for ${title}`)).toHaveAttribute('src', embed);
+  await expect(dialog.getByTitle(`Spotify playlist for ${title}`)).toHaveCount(0);
   await expect(dialog.getByRole('listitem').locator('strong')).toHaveText(['Imported first', 'Bonus song', 'Imported second']);
   await dialog.getByRole('button', { name: 'Preview Bonus song on Spotify' }).click();
   await expect(dialog.getByTitle('Spotify preview for Bonus song')).toBeVisible();
@@ -118,4 +118,15 @@ test('import Spotify tracks into the same saved order as manually added songs', 
   await expect(new PlaylistFormPage(page, '/edit-playlist').tracks.getByRole('heading')).toHaveText([
     '1. Imported first', '2. Bonus song', '3. Imported second',
   ]);
+  await library.db.playlist.update({ where: { id: saved.id }, data: { likes: 1000000 } });
+  await openAppPage(page, `${baseUrl}/discover`);
+  await page.getByRole('button', { name: `View ${title} playlist` }).click();
+  await expect(dialog.getByTitle(`Spotify playlist for ${title}`)).toHaveCount(0);
+  await expect(dialog.getByRole('listitem').locator('strong')).toHaveText(['Imported first', 'Bonus song', 'Imported second']);
+
+  await openAppPage(page, `${baseUrl}/playlist-details?playlist=${saved.id}`);
+  await expect(page.getByTitle(`Spotify playlist for ${title}`)).toHaveCount(0);
+  const tracklist = page.getByRole('region', { name: /All Songs/ });
+  await expect(tracklist.locator('tbody .table-playlist strong')).toHaveText(['Imported first', 'Bonus song', 'Imported second']);
+
 });
