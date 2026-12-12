@@ -7,6 +7,12 @@ test('Create validates Spotify links, saves ordered tracks and exposes the selec
   await login(page, library.email);
   await openAppPage(page, `${baseUrl}/create-playlist`);
   const form = new PlaylistFormPage(page, '/create-playlist');
+  await expect(form.name).toHaveAttribute('required', '');
+  await expect(page.getByLabel('Category')).toHaveAttribute('required', '');
+  await expect(page.getByLabel('Visibility')).toHaveAttribute('required', '');
+  await expect(page.getByLabel('Song Name', { exact: true })).toHaveAttribute('required', '');
+  await expect(page.getByLabel('Artist')).toHaveAttribute('required', '');
+  await expect(page.getByLabel('Spotify track link')).toHaveAttribute('required', '');
   await form.name.fill('Created campus mix');
   await expect(form.category.locator('option')).toHaveText([
     'Studying', 'Commuting', 'Beach', 'Workout', 'Chill', 'Party', 'Throwbacks',
@@ -16,14 +22,15 @@ test('Create validates Spotify links, saves ordered tracks and exposes the selec
   const first = { name: 'First track', artist: 'First artist', link: spotify, duration: '185', year: '2024', genre: 'Indie' };
   await form.fillSong({ ...first, name: '' });
   await form.addSong();
-  await expect(form.error).toContainText('needs a title and artist');
+  await expect(form.songError).toContainText('needs a title and artist');
   await form.fillSong({ ...first, artist: '' });
   await form.addSong();
-  await expect(form.error).toContainText('needs a title and artist');
+  await expect(form.songError).toContainText('needs a title and artist');
   await form.fillSong({ ...first, link: 'https://youtube.com/watch?v=bad' });
   await form.addSong();
-  await expect(form.error).toContainText('valid Spotify track link');
+  await expect(form.songError).toContainText('valid Spotify track link');
   await form.fillSong(first);
+  await expect(form.songError).toBeHidden();
   await form.addSong();
   for (const name of ['Second track', 'Third track']) {
     await form.fillSong({ name, artist: 'Another artist', link: spotify });
@@ -77,3 +84,47 @@ test('playlist APIs reject unauthenticated, malformed and invalid writes and der
     await expect(guestPage.getByRole('heading', { name: 'Playlist unavailable', exact: true })).toBeVisible();
   } finally { await guest.close(); }
 });
+
+test('Create supports keyboard reordering and preserves song data after validation errors', async ({ page, library }) => {
+  await login(page, library.email);
+  await openAppPage(page, `${baseUrl}/create-playlist`);
+  const form = new PlaylistFormPage(page, '/create-playlist');
+  await form.name.fill('Keyboard test mix');
+  // Missing required song fields should show an Add Song error.
+  await form.fillSong({ name: '', artist: 'Test artist', link: spotify, });
+  await form.addSong();
+  await expect(form.songError).toBeVisible();
+
+  // Correcting the fields should clear the error.
+  await form.fillSong({ name: 'First keyboard song', artist: 'Test artist', link: spotify, });
+
+  await expect(form.songError).toBeHidden();
+  await form.addSong();
+  await form.fillSong({ name: 'Second keyboard song', artist: 'Test artist', link: spotify, });
+  await form.addSong();
+
+  const moveUp = page.getByRole('button', { name: 'Move up track 2' });
+  await moveUp.focus();
+  await expect(moveUp).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(form.tracks.getByRole('heading')).toHaveText([ '1. Second keyboard song', '2. First keyboard song', ]);
+  await form.finish();
+  await expect(page).toHaveURL(/\/my-playlists\?playlist=\d+$/);
+  const saved = await library.db.playlist.findFirstOrThrow({ where: { name: 'Keyboard test mix', owner: library.email }, include: { songs: { orderBy: { order: 'asc' } } }, });
+  expect(saved.songs.map((s) => s.name)).toEqual([ 'Second keyboard song', 'First keyboard song', ]);
+});
+
+for (const width of [1280, 375]) {
+  test(`Create playlist is usable at ${width}px width`, async ({ page, library }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await login(page, library.email);
+    await openAppPage(page, `${baseUrl}/create-playlist`);
+
+    await expect(page.getByRole('heading', { name: 'Create a new playlist' })).toBeVisible();
+    await expect(page.getByLabel('Name', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Song Name', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add song to list' })).toBeVisible();
+
+    const hasHorizontalOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth );
+  expect(hasHorizontalOverflow).toBe(false); });
+}
